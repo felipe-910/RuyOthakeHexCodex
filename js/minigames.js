@@ -208,7 +208,7 @@ function npcWalk(n, dt, sp = 26) { if (n.tx == null) return; const dx = n.tx - n
 const MG_DRIVE = {
   init() { this.ph = 'drive'; this.scroll = 0; this.trees = Array.from({ length: 10 }, (_, i) => ({ y: i * 14, s: Math.random() < 0.5 ? -1 : 1, o: rnd(0, 8) })); A.drone(0.3, 2); this.story(); },
   async story() {
-    await wait(1200);
+    await wait(6200); // o carro anda uns segundos antes da conversa
     await sayP([
       { who: 'Clara', text: 'Pai, foi a melhor festa do mundo!' },
       { who: 'Nicolau', text: 'Foi sim, filha. Segura o balão, hein.' },
