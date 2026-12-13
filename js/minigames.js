@@ -88,10 +88,10 @@ const MG_CHURROS = {
     this.showGirl = true;
     await sayP([{ who: '', text: 'A fila acaba. Uma menina pequena aparece sozinha na frente do carrinho, com um balão amarelo amarrado no pulso.' },
       { who: 'Clara', text: 'Moço... me dá um churros? Eu não tenho dinheiro.' },
-      { who: 'Seu Zé', text: 'Esse é por conta da casa, princesa. Cadê seu pai?' },
+      { who: 'Senhor Versátil', text: 'Esse é por conta da casa, princesa. Cadê seu pai?' },
       { who: 'Clara', text: 'Lá dentro. Ele não me deixa ir embora.' }]);
     this.phase = 'flick'; this.ft = 0; A.static(1.5, 0.3); A.thud();
-    setTimeout(async () => { this.showGirl = false; this.phase = 'walk'; await sayP([{ who: '', text: 'As luzes do prédio piscam todas de uma vez. A menina some.' }, { who: 'Seu Zé', text: 'Princesa? ...Vou achar seu pai.' }, { who: '', text: 'O Seu Zé entra no prédio empurrando o carrinho. A porta de vidro fecha atrás dele.' }]); this.phase = 'dark'; setTimeout(() => endMG(), 1500); }, 2200);
+    setTimeout(async () => { this.showGirl = false; this.phase = 'walk'; await sayP([{ who: '', text: 'As luzes do prédio piscam todas de uma vez. A menina some.' }, { who: 'Senhor Versátil', text: 'Princesa? ...Vou achar seu pai.' }, { who: '', text: 'O Senhor Versátil entra no prédio empurrando o carrinho. A porta de vidro fecha atrás dele.' }]); this.phase = 'dark'; setTimeout(() => endMG(), 1500); }, 2200);
   },
   update(dt) {
     if (this.phase === 'fry') { this.m += this.dir * dt * this.speed; if (this.m > 1) { this.m = 1; this.dir = -1; } if (this.m < 0) { this.m = 0; this.dir = 1; } }
@@ -110,7 +110,7 @@ const MG_CHURROS = {
     rect('#8a8a8a', 0, 90, 200, 70); rect('#6a6a6a', 0, 90, 200, 3);
     ctx.save(); ctx.translate(140, 140); ctx.scale(3, 3); drawCart(0, 0, t); ctx.restore();
     if (!dark) drawPerson(158, 140, 'left', { scale: 2.2, apron: 1, shirt: '#e8e2d4', hair: '#222' });
-    if (!dark && ready(IMG.chur)) { rect('#111', 2, 2, 34, 44); ctx.drawImage(IMG.chur, 3, 3, 32, 42); txtW('SEU ZÉ', 19, 52, 5, '#fff'); }
+    if (!dark && ready(IMG.chur)) { rect('#111', 2, 2, 34, 44); ctx.drawImage(IMG.chur, 3, 3, 32, 42); txtW('SENHOR', 19, 51, 4.2, '#fff'); txtW('VERSÁTIL', 19, 56, 4.2, '#fff'); }
     if (this.phase === 'fry') {
       for (let i = 0; i < Math.min(4, this.total - this.cust); i++) drawPerson(100 - i * 18, 140, 'right', { scale: 2, shirt: ['#2a3a5a', '#5a2a2a', '#2a5a3a', '#4a4a4a'][(i + this.cust) % 4], hair: '#2a1a10' });
       rect('rgba(0,0,0,.6)', 40, 96, 120, 20); rect('#5a3a1a', 46, 103, 108, 6); rect('#e8b040', 46 + 0.54 * 108, 103, 0.16 * 108, 6);

@@ -178,7 +178,6 @@ function buildOffice() {
     // descanso
     obj(357, 40, cafeAct),
     obj(304, 22, cofre2Act, { label: 'Cofre' }),
-    obj(326, 22, () => quadroAct(1), { label: 'Quadro' }),
     obj(323, 36, () => saveAct(), { label: 'Videocassete' }),
     obj(352, 96, () => openBox(), { label: 'Guarda-volumes' }),
     // corredor
@@ -186,6 +185,8 @@ function buildOffice() {
     obj(136, 132, () => { F.fus2 = 1; give('fus2'); say([{ who: '', text: 'Uma marmita aberta, ainda quente. Dentro, no lugar da comida, um fusível.' }, { who: 'Reche', text: '...Pai?' }]); }, { vis: () => F.marmita && !F.fus2 }),
     obj(250, 122, () => { F.extGot = 1; give('extintor'); G.ext += 3; say([{ who: '', text: 'Um extintor de incêndio. Dá pra usar umas três vezes.' }, { who: '', text: 'Use o botão "Extintor" quando o Churreiro estiver perto para atordoá-lo.' }]); }, { vis: () => F.ch >= 3 && !F.extGot }),
     hideObj(125, 130, 'armário de limpeza'),
+    obj(80, 120, () => quadroAct(1), { label: 'Quadro' }),
+    obj(150, 120, () => quadroAct(2), { label: 'Quadro' }),
     obj(184, 118, () => doorAct('O'), { label: 'Porta' }),
     obj(312, 118, () => doorAct('N'), { label: 'Porta' }),
     obj(264, 118, elevatorAct, { label: 'Elevador' }),
@@ -194,7 +195,8 @@ function buildOffice() {
     obj(92, 222, () => { F.note = 1; say([{ who: '', text: 'Um bilhete na recepção:' }, { who: '', text: '"Reche, seja bem-vindo à Hex Codex. Sua primeira missão: assistir à fita de treinamento na sala de segurança. — Coordenação"' }], () => { if (!F.f01) objective('assista à fita de treinamento na sala de segurança'); }); }, { vis: () => !F.note }),
     obj(127, 222, computerAct, { label: 'Computador' }),
     obj(147, 192, cofre1Act, { label: 'Cofre' }),
-    obj(159, 166, () => quadroAct(4), { label: 'Quadro', vis: () => F.ch >= 3 }),
+    obj(159, 166, () => quadroAct(4), { label: 'Quadro' }),
+    obj(200, 166, () => quadroAct(3), { label: 'Quadro' }),
     obj(106, 166, fotosAct, { vis: () => F.nathanTalk && !G.mem.includes('foto') }),
     obj(30, 256, () => { F.n1Got = 1; give('cartaoN1'); say([{ who: '', text: 'Na cadeira onde o pai estava sentado, um cartão de acesso. Ainda morno.' }]); }, { vis: () => F.paiGone && !F.n1Got }),
     obj(112, 300, () => say([{ who: 'Reche', text: 'Não dá pra ir embora agora. Não sem entender o que está acontecendo.' }]), { vis: () => F.ch >= 2 }),
@@ -202,9 +204,8 @@ function buildOffice() {
     obj(296, 150, () => doorAct('L'), { label: 'Porta' }),
     // lanchonete
     obj(289, 180, () => { if (F.fus1) return say([{ who: '', text: 'A gaveta do caixa está vazia.' }]); F.fus1 = 1; give('fus1'); readDoc('rel04a', 'Relatório de incidente 04-A', 'O Experimento 04 continua montando o carrinho às 18h, mesmo com a lanchonete fechada. Funcionários relatam cheiro de canela no laboratório.\n\nAção: nenhuma.'); }, { label: 'Caixa' }),
-    obj(303, 166, () => say([{ who: '', text: 'Um cartaz desbotado: "Churros do Seu Zé — todo dia na porta do Hex Codex! Desde 1994."' }])),
+    obj(303, 166, () => say([{ who: '', text: 'Um cartaz desbotado: "Churros do Senhor Versátil — todo dia na porta do Hex Codex! Desde 1994."' }])),
     obj(357, 180, canecaAct, { vis: () => F.nathanTalk && !G.mem.includes('caneca') }),
-    obj(344, 166, () => quadroAct(3), { label: 'Quadro', vis: () => F.q2 }),
     hideObj(359, 240, 'freezer'),
     obj(284, 226, () => valveAct(1), { label: 'Registro', vis: () => F.boss && !F.v1 }),
     obj(334, 232, () => valveAct(2), { label: 'Registro', vis: () => F.boss && !F.v2 }),
@@ -265,7 +266,6 @@ function buildTop() {
     prop(88, 56, 48, 16, () => { rect('#3a2a22', 88, 56, 48, 16); rect('#4a3a2a', 88, 56, 48, 2); rect('#e8e0c8', 96, 60, 10, 7); }),
     prop(180, 28, 16, 14, () => { rect('#4a4d52', 180, 28, 16, 14); circ('#999', 188, 35, 2.5); }),
     prop(20, 34, 24, 14, () => { rect('#2a2d31', 20, 34, 24, 14); rect('#111', 26, 30, 12, 8); rect('#2a6a4a', 27, 31, 10, 5); }),
-    prop(176, 84, 18, 10, () => { rect('#3a2a1c', 176, 64, 2, 30); rect('#3a2a1c', 192, 64, 2, 30); picOnWall(IMG.q2, 175, 62, 20, 18); }, { solid: 1 }),
     prop(150, 2, 46, 12, () => {}, { floor: 1, solid: 0 }),
   ];
   const npcs = [{ x: 112, y: 52, vis: () => !F.nathanGone, draw() { drawPerson(112, 52, 'up', { sit: 1, shirt: '#3a3a44', hair: '#8a8a8a', scale: 1.25 }); } }];
@@ -273,8 +273,7 @@ function buildTop() {
     obj(112, 64, nathanAct, { label: 'Falar', vis: () => !F.nathanGone }),
     obj(188, 48, () => cofreTopAct(), { label: 'Cofre' }),
     obj(32, 56, computerTopAct, { label: 'Computador' }),
-    obj(185, 100, () => quadroAct(2), { label: 'Quadro' }),
-    obj(101, 72, () => readDoc('memo', 'Memorando do Nathan', 'O 04 não é uma cópia do Seu Zé. É o próprio Seu Zé, que entrou no prédio no dia 13.\n\nNão é para ninguém saber disso.\n\n— N.')),
+    obj(101, 72, () => readDoc('memo', 'Memorando do Nathan', 'O 04 não é uma cópia do Senhor Versátil. É o próprio Senhor Versátil, que entrou no prédio no dia 13.\n\nNão é para ninguém saber disso.\n\n— N.')),
     obj(104, 120, () => goMap('office', 264, 126, 'down'), { label: 'Elevador' }),
   ];
   const zones = [{ test: () => !F.nathanTalk && PO.y < 100, fn: nathanAct }];
@@ -521,7 +520,7 @@ async function quadroAct(n) {
   if (i) return;
   if (n === 1) startMG(MG_DRIVE, async () => { F.q1 = 1; addDoc('laco', 'Laço da Clara', 'Um laço amarelo de cabelo. Você saiu do quadro com ele na mão.\n\nO nome dela era Clara.'); toast('Arquivo: Laço da Clara'); await sayP([{ who: 'Reche', text: 'Clara... A filha dele.' }]); setControls(true); });
   if (n === 2) startMG2();
-  if (n === 3) startMG(MG_CHURROS, async () => { F.q3 = 1; give('saquinho'); await sayP([{ who: 'Reche', text: 'O Seu Zé entrou procurando o pai da menina. E nunca mais saiu.' }]); setControls(true); });
+  if (n === 3) startMG(MG_CHURROS, async () => { F.q3 = 1; give('saquinho'); await sayP([{ who: 'Reche', text: 'O Senhor Versátil entrou procurando o pai da menina. E nunca mais saiu.' }]); setControls(true); });
   if (n === 4) startMG(MG_PHOTO, async () => { F.q4 = 1; await readDoc('verso', 'Verso da foto', 'Turma 04 — primeiro dia — 22/08/1998\n\nUma lista de nomes escrita à mão. Um deles está circulado: "Helena (17)".'); setControls(true); });
 }
 
@@ -702,7 +701,7 @@ async function nathanAct() {
   if (has('gravador') && !F.truth) {
     F.truth = 1; take('gravador');
     return say([{ who: '', text: 'Você aperta o play. A voz do Nathan jovem: "Se ele não parar até sexta, eu desligo a máquina. Mesmo que ele me odeie."' },
-      { who: 'Nathan', text: '...Eu desliguei. No dia 13. Ele estava na cadeira. Eu achei que ele ia acordar bravo comigo.' }, { who: 'Nathan', text: 'Ele nunca mais acordou. E o Seu Zé tinha acabado de entrar procurando a Clara.' }]);
+      { who: 'Nathan', text: '...Eu desliguei. No dia 13. Ele estava na cadeira. Eu achei que ele ia acordar bravo comigo.' }, { who: 'Nathan', text: 'Ele nunca mais acordou. E o Senhor Versátil tinha acabado de entrar procurando a Clara.' }]);
   }
   say([{ who: 'Nathan', text: G.mem.length >= 5 ? 'Você conseguiu. Vá até a Sala 13.' : `Você tem ${G.mem.length} de 5. O resto está no prédio.` }]);
 }
@@ -720,7 +719,7 @@ const F00_B = [
   { k: 'nico', text: 'NICOLAU: ...onde eu tava? Ah. Meu nome.', d: 3 },
   { k: 'prompt', want: 'cracha', text: 'NICOLAU: Meu nome. Tá escrito em algum lugar...' },
   { k: 'prompt', want: 'foto', text: 'NICOLAU: Como é o meu rosto? Eu esqueço...' },
-  { k: 'nico', text: 'NICOLAU: E o Seu Zé lá fora gritando "olha o churros". Pronto. Tô aqui.', d: 5 },
+  { k: 'nico', text: 'NICOLAU: E o Senhor Versátil lá fora gritando "olha o churros". Pronto. Tô aqui.', d: 5 },
   { k: 'static', d: 1.5 },
 ];
 async function startFinal() {
@@ -773,10 +772,10 @@ async function bossDown() {
   if (pick.startsWith('Deixar')) { F.kind = 0; await sayP([{ who: '', text: 'Você sai da lanchonete. Atrás de você, o sino toca uma última vez.' }]); }
   else {
     F.kind = 1;
-    if (pick.startsWith('Comprar')) { take('moeda'); await sayP([{ who: 'Reche', text: 'Me vê um churros, Seu Zé.' }]); }
+    if (pick.startsWith('Comprar')) { take('moeda'); await sayP([{ who: 'Reche', text: 'Me vê um churros, Senhor Versátil.' }]); }
     else { take('saquinho'); await sayP([{ who: 'Reche', text: 'Isso aqui é seu.' }]); }
     await showDoc('', 'O saco de papel cai. Por baixo, o rosto de um senhor simpático.', { img: 'img/churreiro.jpg', cls: 'pic' });
-    await sayP([{ who: 'Seu Zé', text: pick.startsWith('Comprar') ? 'Quentinho, filho. ...Brigado.' : 'Achei o pai dela?' }, { who: '', text: 'Ele some, sorrindo.' }]);
+    await sayP([{ who: 'Senhor Versátil', text: pick.startsWith('Comprar') ? 'Quentinho, filho. ...Brigado.' : 'Achei o pai dela?' }, { who: '', text: 'Ele some, sorrindo.' }]);
   }
   CH.on = false; CH.boss = false; F.bossDone = 1; F.boss = 0; G.open.push('office:L');
   objective('volte à Sala 13 e termine a Fita 00'); setControls(true); checkpoint();
@@ -793,7 +792,7 @@ async function ending() {
   const lines = {
     A: [{ who: '', text: 'A imagem do Nicolau se desfaz. As TVs se viram para você.' }, { who: '', text: 'Você tenta se levantar. A cadeira não deixa.' }, { who: '', text: 'Semanas depois, um vigia novo assiste à Fita 01. No slide dos fundadores, entre o Nicolau e o Nathan, há um terceiro rosto.' }, { who: '', text: 'O seu.' }],
     B: [{ who: '', text: 'O Nicolau termina a fita e sai da tela. A máquina desliga.' }, { who: '', text: 'De manhã, você volta pra casa. O pai está na cozinha, de frente pra você, fazendo café.' }, { who: 'Pai', text: 'Bom dia, filho. Como foi o primeiro dia?' }, { who: '', text: 'Pela janela, um carrinho de churros está parado na frente de casa. O sino toca uma vez.' }],
-    C: [{ who: '', text: 'O Nicolau termina a Fita 00 sorrindo e sai da tela. A máquina desliga. Todos voltam.' }, { who: '', text: 'O Seu Zé descansa. O Nathan começa a desmontar o prédio no mesmo dia.' }, { who: '', text: 'De manhã, você e o pai tomam café, de frente um para o outro. Na mesa, um saquinho de churros ainda quente.' }, { who: 'Pai', text: 'Como foi o primeiro dia, filho?' }, { who: 'Reche', text: '...Longo. Depois eu te conto.' }],
+    C: [{ who: '', text: 'O Nicolau termina a Fita 00 sorrindo e sai da tela. A máquina desliga. Todos voltam.' }, { who: '', text: 'O Senhor Versátil descansa. O Nathan começa a desmontar o prédio no mesmo dia.' }, { who: '', text: 'De manhã, você e o pai tomam café, de frente um para o outro. Na mesa, um saquinho de churros ainda quente.' }, { who: 'Pai', text: 'Como foi o primeiro dia, filho?' }, { who: 'Reche', text: '...Longo. Depois eu te conto.' }],
   }[kind];
   await sayP(lines);
   if (kind === 'C') { try { localStorage.setItem('hexcodex_fimC', '1'); } catch (e) {} }

@@ -35,7 +35,7 @@ const TAPESETS = {
   f03: [
     { k: 'bars', d: 1.5 },
     { k: 'slide', title: 'Segurança em primeiro lugar', body: 'A porta do subsolo tem três fechaduras especiais, para a sua segurança.', say: 'A porta do subsolo tem três fechaduras especiais. Para a sua... segurança.', d: 4, icon: 'door', worn: 1 },
-    { k: 'zeca', d: 6, say: 'Nossa lanchonete! Churros do Seu Zé. Desde mil novecentos e noventa e quatro.' },
+    { k: 'zeca', d: 6, say: 'Nossa lanchonete! Churros do Senhor Versátil. Desde mil novecentos e noventa e quatro.' },
     { k: 'slide', title: 'Regra nº 2', body: 'Nunca anote senhas.', say: 'Nunca anote senhas. Nunca anote senhas. Nunca...', d: 3.5, icon: 'keys', worn: 1, crooked: 1 },
     { k: 'static', d: 1.4 },
   ],
@@ -236,7 +236,7 @@ function drawTapeFrame() {
     rect('#87b6c8', 20, 84, 180, 120); rect('#6a5a4a', 20, 170, 180, 34);
     ctx.save(); ctx.translate(110, 186); ctx.scale(3, 3); drawCart(0, 0, clk); ctx.restore();
     if (ready(IMG.chur)) { ctx.save(); ctx.filter = 'blur(6px)'; ctx.drawImage(IMG.chur, 76, 90, 70, 94); ctx.restore(); ctx.fillStyle = 'rgba(180,160,140,.4)'; ctx.fillRect(80, 100, 60, 50); }
-    txt('Churros do Seu Zé', 260, 110, 13, '#7a1e1e', 'bold'); txt('desde 1994', 260, 128, 13, '#7a1e1e', 'bold');
+    txt('Churros do', 262, 102, 12, '#7a1e1e', 'bold'); txt('Senhor Versátil', 262, 118, 12, '#7a1e1e', 'bold'); txt('desde 1994', 262, 136, 12, '#7a1e1e', 'bold');
     drawHexo(268, 172, 0.8, clk, { crooked: 1 });
   } else if (st.k === 'photo04') {
     rect('#1a1612', 0, 0, TW, TH);
