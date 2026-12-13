@@ -5,12 +5,12 @@
 let MG = null;
 function startMG(def, onEnd) {
   G.prevMode = G.mode; G.mode = 'mg'; setControls(false); hud(false); resetKnob();
-  MG = Object.assign({ t: 0, onEnd }, def); MG.init && MG.init();
+  MG = Object.assign({ t: 0, onEnd }, def); MG.init && MG.init(); A.music('ninar');
   $('#mghud').className = 'show'; $('#mgHint').textContent = MG.hint || '';
   G.fade = 1; G.fadeTarget = 0;
 }
 function endMG() {
-  const m = MG; MG = null; $('#mghud').className = ''; $('#mgBtn').className = '';
+  const m = MG; MG = null; $('#mghud').className = ''; $('#mgBtn').className = ''; A.musicStop();
   G.mode = 'explore'; G.fade = 1; G.fadeTarget = 0; hud(true);
   if (m && m.onEnd) m.onEnd(); else setControls(true);
 }
@@ -98,19 +98,21 @@ const MG_CHURROS = {
     this.resT = Math.max(0, this.resT - dt);
   },
   render() {
-    const V = mgView(200, 160), t = this.t;
+    // em pé: cena ampliada ocupando a tela toda (céu e calçada se estendem)
+    const port = cv.height > cv.width * 1.2, t = this.t;
+    let V; if (port) { const sc = cv.width / 150; V = { s: sc, ox: (cv.width - 200 * sc) / 2, oy: (cv.height - 160 * sc) / 2 - 10 * sc }; } else V = mgView(200, 160);
     ctx.setTransform(1, 0, 0, 1, 0, 0); rect('#000', 0, 0, cv.width, cv.height);
     ctx.setTransform(V.s, 0, 0, V.s, V.ox, V.oy);
     const dark = this.phase === 'dark' || this.phase === 'walk';
-    const sky = ctx.createLinearGradient(0, 0, 0, 90); sky.addColorStop(0, dark ? '#0b0d16' : '#e08a4a'); sky.addColorStop(1, dark ? '#141220' : '#f2c27a');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, 200, 90);
+    const sky = ctx.createLinearGradient(0, -60, 0, 90); sky.addColorStop(0, dark ? '#05060c' : '#b8603a'); sky.addColorStop(0.4, dark ? '#0b0d16' : '#e08a4a'); sky.addColorStop(1, dark ? '#141220' : '#f2c27a');
+    ctx.fillStyle = sky; ctx.fillRect(-100, -400, 400, 490);
     rect('#3a3f4a', 20, 10, 160, 80); for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) { const on = this.phase === 'flick' ? Math.random() < 0.5 : !dark; rect(on ? '#f4d68a' : '#1a1c22', 28 + c * 19, 16 + r * 16, 11, 9); }
     rect('#1a2a3a', 88, 62, 24, 28); rect('rgba(160,200,230,.35)', 90, 64, 20, 26);
     txtW('HEX CODEX', 100, 58, 6, '#c33');
-    rect('#8a8a8a', 0, 90, 200, 70); rect('#6a6a6a', 0, 90, 200, 3);
+    rect('#8a8a8a', -100, 90, 400, 400); rect('#6a6a6a', -100, 90, 400, 3); rect('#5e5e5e', -100, 172, 400, 2); rect('#4a4a4a', -100, 174, 400, 300);
     ctx.save(); ctx.translate(140, 140); ctx.scale(3, 3); drawCart(0, 0, t); ctx.restore();
     if (!dark) drawPerson(158, 140, 'left', { scale: 2.2, apron: 1, shirt: '#e8e2d4', hair: '#222' });
-    if (!dark && ready(IMG.chur)) { rect('#111', 2, 2, 34, 44); ctx.drawImage(IMG.chur, 3, 3, 32, 42); txtW('SENHOR', 19, 51, 4.2, '#fff'); txtW('VERSÁTIL', 19, 56, 4.2, '#fff'); }
+    if (!dark && ready(IMG.chur)) { const bx = port ? 28 : 2, by = port ? -24 : 2; rect('#111', bx, by, 34, 44); ctx.drawImage(IMG.chur, bx + 1, by + 1, 32, 42); rect('rgba(0,0,0,.6)', bx, by + 44, 34, 14); txtW('SENHOR', bx + 17, by + 50, 4.2, '#fff'); txtW('VERSÁTIL', bx + 17, by + 55.5, 4.2, '#fff'); }
     if (this.phase === 'fry') {
       for (let i = 0; i < Math.min(4, this.total - this.cust); i++) drawPerson(100 - i * 18, 140, 'right', { scale: 2, shirt: ['#2a3a5a', '#5a2a2a', '#2a5a3a', '#4a4a4a'][(i + this.cust) % 4], hair: '#2a1a10' });
       rect('rgba(0,0,0,.6)', 40, 96, 120, 20); rect('#5a3a1a', 46, 103, 108, 6); rect('#e8b040', 46 + 0.54 * 108, 103, 0.16 * 108, 6);
@@ -119,8 +121,8 @@ const MG_CHURROS = {
       if (this.resT > 0) txtW(this.res, 100, 80, 10, this.res === 'Dourado!' ? '#ffe070' : '#ff7070');
     }
     if (this.showGirl) { drawPerson(110, 140, 'right', { scale: 2, shirt: '#e8a0b0', hair: '#2a1a10' }); ctx.strokeStyle = '#ddd'; ctx.lineWidth = .4; ctx.beginPath(); ctx.moveTo(112, 118); ctx.lineTo(116, 96); ctx.stroke(); circ('#f0d040', 116, 92, 5); }
-    if (dark) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, 200, 160); }
-    ctx.fillStyle = 'rgba(255,190,110,.06)'; ctx.fillRect(0, 0, 200, 160);
+    if (dark) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(-100, -400, 400, 900); }
+    ctx.fillStyle = 'rgba(255,190,110,.06)'; ctx.fillRect(-100, -400, 400, 900);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   },
 };

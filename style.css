@@ -327,3 +327,8 @@ body:not(.portrait) #hud .hl{max-width:calc(100% - 270px)}
   #mapClose{margin-top:8px!important;padding:6px!important;font-size:19px!important}
   #mapov .card{padding:10px 12px}
 }
+
+#fsAsk .card{width:min(100%,420px);text-align:center}
+#fsAsk .fsTxt{font-family:'VT323',monospace;font-size:21px;color:#bdb3a1;line-height:1.15}
+#fsAsk button.alt{background:transparent;margin-top:10px}
+@media (max-height:520px){#mgBtn{left:auto;right:calc(env(safe-area-inset-right) + 24px);transform:none;bottom:24px}}

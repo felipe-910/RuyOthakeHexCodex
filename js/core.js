@@ -83,7 +83,7 @@ const A = {
     this.ctx = new AC();
     this.master = this.ctx.createGain(); this.master.gain.value = this.on ? 1 : 0;
     this.master.connect(this.ctx.destination);
-    ['pai', 'choro'].forEach(n => fetch(`audio/${n}.mp3`).then(r => r.arrayBuffer())
+    ['pai', 'choro', 'ninar'].forEach(n => fetch(`audio/${n}.mp3`).then(r => r.arrayBuffer())
       .then(b => new Promise((ok, no) => this.ctx.decodeAudioData(b, ok, no)))
       .then(buf => { this.bufs[n] = buf; }).catch(() => {}));
     this.startDrone();
@@ -195,6 +195,24 @@ const A = {
       const g = this.ctx.createGain(); g.gain.value = vol; s.connect(g).connect(this.master); s.start(); this.src[name] = s; return;
     }
     const e = this.els[name]; if (e) { e.currentTime = 0; e.play().catch(() => {}); }
+  },
+  // música em loop com fade (canção de ninar dos quadros e da casa)
+  music(name, vol = 0.55) {
+    if (this.mus && this.mus.name === name) return;
+    this.musicStop(0.4);
+    const c = this.ctx; if (!c) return;
+    const go = () => {
+      if (!this.bufs[name]) { this.musWait = setTimeout(go, 300); return; }
+      const s = c.createBufferSource(); s.buffer = this.bufs[name]; s.loop = true;
+      const g = c.createGain(); g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(vol, c.currentTime + 1.5);
+      s.connect(g).connect(this.master); s.start(); this.mus = { name, s, g };
+    };
+    this.mus = { name }; go();
+  },
+  musicStop(fade = 1.2) {
+    clearTimeout(this.musWait); const m = this.mus; this.mus = null;
+    if (!m || !m.s || !this.ctx) return;
+    const t = this.ctx.currentTime; try { m.g.gain.cancelScheduledValues(t); m.g.gain.setValueAtTime(m.g.gain.value, t); m.g.gain.linearRampToValueAtTime(0, t + fade); m.s.stop(t + fade + 0.05); } catch (e) {}
   },
   stop(name) { try { this.src[name] && this.src[name].stop(); } catch (e) {} this.src[name] = null; if (this.els[name]) this.els[name].pause(); },
 };

@@ -185,8 +185,8 @@ function buildOffice() {
     obj(136, 132, () => { F.fus2 = 1; give('fus2'); say([{ who: '', text: 'Uma marmita aberta, ainda quente. Dentro, no lugar da comida, um fusível.' }, { who: 'Reche', text: '...Pai?' }]); }, { vis: () => F.marmita && !F.fus2 }),
     obj(250, 122, () => { F.extGot = 1; give('extintor'); G.ext += 3; say([{ who: '', text: 'Um extintor de incêndio. Dá pra usar umas três vezes.' }, { who: '', text: 'Use o botão "Extintor" quando o Churreiro estiver perto para atordoá-lo.' }]); }, { vis: () => F.ch >= 3 && !F.extGot }),
     hideObj(125, 130, 'armário de limpeza'),
-    obj(80, 120, () => quadroAct(1), { label: 'Quadro' }),
-    obj(150, 120, () => quadroAct(2), { label: 'Quadro' }),
+    obj(80, 128, () => quadroAct(1), { label: 'Quadro' }),
+    obj(148, 128, () => quadroAct(2), { label: 'Quadro' }),
     obj(184, 118, () => doorAct('O'), { label: 'Porta' }),
     obj(312, 118, () => doorAct('N'), { label: 'Porta' }),
     obj(264, 118, elevatorAct, { label: 'Elevador' }),
@@ -195,8 +195,8 @@ function buildOffice() {
     obj(92, 222, () => { F.note = 1; say([{ who: '', text: 'Um bilhete na recepção:' }, { who: '', text: '"Reche, seja bem-vindo à Hex Codex. Sua primeira missão: assistir à fita de treinamento na sala de segurança. — Coordenação"' }], () => { if (!F.f01) objective('assista à fita de treinamento na sala de segurança'); }); }, { vis: () => !F.note }),
     obj(127, 222, computerAct, { label: 'Computador' }),
     obj(147, 192, cofre1Act, { label: 'Cofre' }),
-    obj(159, 166, () => quadroAct(4), { label: 'Quadro' }),
-    obj(200, 166, () => quadroAct(3), { label: 'Quadro' }),
+    obj(182, 176, () => quadroAct(4), { label: 'Quadro' }),
+    obj(210, 176, () => quadroAct(3), { label: 'Quadro' }),
     obj(106, 166, fotosAct, { vis: () => F.nathanTalk && !G.mem.includes('foto') }),
     obj(30, 256, () => { F.n1Got = 1; give('cartaoN1'); say([{ who: '', text: 'Na cadeira onde o pai estava sentado, um cartão de acesso. Ainda morno.' }]); }, { vis: () => F.paiGone && !F.n1Got }),
     obj(112, 300, () => say([{ who: 'Reche', text: 'Não dá pra ir embora agora. Não sem entender o que está acontecendo.' }]), { vis: () => F.ch >= 2 }),
@@ -515,9 +515,7 @@ async function quadroAct(n) {
   const img = ['', 'img/quadro1.jpg', 'img/quadro2.jpg', 'img/quadro3.jpg', 'img/quadro4.jpg'][n];
   const titles = ['', 'Quadro: A filha', 'Quadro: O amigo', 'Quadro: O último churros', 'Quadro: A Turma 04'];
   if (F['q' + n]) return showDoc(titles[n], n === 4 ? 'Cada vez que você olha, uma pessoa a menos está olhando para a câmera.' : 'Você já entrou nesse quadro.', { img, cls: 'pic' });
-  await showDoc(titles[n], 'Você chega perto. A pintura parece se mexer.', { img, cls: 'pic' });
-  const i = await ask('Entrar no quadro?', ['Entrar', 'Agora não']);
-  if (i) return;
+  setControls(false); A.static(0.25, 0.12); G.flash = 0.5;
   if (n === 1) startMG(MG_DRIVE, async () => { F.q1 = 1; addDoc('laco', 'Laço da Clara', 'Um laço amarelo de cabelo. Você saiu do quadro com ele na mão.\n\nO nome dela era Clara.'); toast('Arquivo: Laço da Clara'); await sayP([{ who: 'Reche', text: 'Clara... A filha dele.' }]); setControls(true); });
   if (n === 2) startMG2();
   if (n === 3) startMG(MG_CHURROS, async () => { F.q3 = 1; give('saquinho'); await sayP([{ who: 'Reche', text: 'O Senhor Versátil entrou procurando o pai da menina. E nunca mais saiu.' }]); setControls(true); });
@@ -534,6 +532,7 @@ async function startGame() {
   CH.on = false; G.mode = 'intro'; G.fade = 1; G.fadeTarget = 1; G.tvOn = true; G.flashlight = false; P.look = {};
   loadMap('house', 62, 84, 'down'); objective(''); setClock('22:00');
   A.drone(0.6, 2);
+  A.music('ninar', 0.45);
   await chapterCard('Ruy Othake Project IV', 'Capítulo 1 — A Vaga');
   hud(true); G.fadeTarget = 0; A.drone(1, 3);
   await wait(1500);
@@ -565,7 +564,7 @@ function fatherTalk() {
 }
 async function goToWork() {
   G.mode = 'transit'; hud(false);
-  G.fadeTarget = 1; A.drone(0.4, 2);
+  G.fadeTarget = 1; A.drone(0.4, 2); A.musicStop(1.5);
   await wait(1600);
   loadMap('office', 112, 350, 'up'); G.flashlight = true; G.tvOn = false; setClock('23:48');
   await chapterCard('23:48', 'Hex Codex', 2400);
@@ -808,7 +807,7 @@ let mg2 = null;
 function startMG2() {
   mg2 = { back: { map: G.map.name, x: PO.x, y: PO.y }, round: 0, chOn: CH.on };
   CH.on = false; G.flashlight = false;
-  G.mode = 'mg2'; $('#mghud').className = 'show'; hud(false);
+  G.mode = 'mg2'; $('#mghud').className = 'show'; hud(false); A.music('ninar');
   P.look = { shirt: '#3a5a8a', hair: '#3a2a1a' };
   mg2Round();
 }
@@ -834,7 +833,7 @@ async function mg2Reach() {
   mg2.round++;
   if (mg2.round < 3) return mg2Round();
   await sayP([{ who: '', text: 'De volta ao escritório, o Nathan liga um gravador de bolso.' }, { who: 'Nathan', text: '"13 de outubro de 1998. Se ele não parar até sexta, eu desligo a máquina. Mesmo que ele me odeie."' }]);
-  $('#mghud').className = ''; hud(true);
+  $('#mghud').className = ''; hud(true); A.musicStop();
   P.look = {}; G.flashlight = true; CH.on = mg2.chOn; G.mode = 'explore';
   loadMap(mg2.back.map, mg2.back.x, mg2.back.y, 'down'); G.fade = 1; G.fadeTarget = 0;
   F.q2 = 1; give('gravador'); mg2 = null;
@@ -1124,7 +1123,7 @@ function update(dt) {
 function toMenu() {
   hideAll(); dlg.classList.remove('show'); G.dialog = false; dq = []; dDone = null;
   if (typing) { clearInterval(typing); typing = null; }
-  A.tapeHum(false); Voice.stop(); A.stop('choro'); document.querySelectorAll('.ov').forEach(o => o.className = 'ov'); G.ui = false;
+  A.tapeHum(false); Voice.stop(); A.stop('choro'); A.musicStop(0.3); document.querySelectorAll('.ov').forEach(o => o.className = 'ov'); G.ui = false;
   setControls(false); hud(false); objective(''); $('#mghud').className = ''; MG = null; mg2 = null;
   G.mode = 'menu'; G.paused = false; G.tvOn = true; G.fadeTarget = 0; G.fade = 1; CH.on = false; G.hidden = null; $('#bSair').classList.remove('show');
   loadMap('house', 96, 205, 'down');
@@ -1134,8 +1133,10 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   A.init(); A.blip();
   switch (b.dataset.act) {
-    case 'new': startGame(); break;
-    case 'cont': loadGame(); break;
+    case 'new': askFull(startGame); break;
+    case 'cont': askFull(loadGame); break;
+    case 'fsyes': goFull(); $('#fsAsk').className = 'ov'; { const f = fsNext; fsNext = null; f && f(); } break;
+    case 'fsno': $('#fsAsk').className = 'ov'; { const f = fsNext; fsNext = null; f && f(); } break;
     case 'opts': show('#opts'); break;
     case 'cred': show('#cred'); break;
     case 'extras': show('#extras'); break;
@@ -1351,3 +1352,12 @@ $('#mapBtn').addEventListener('click', () => openMap());
 $('#mapClose').addEventListener('click', () => { A.blip(); closeMap(); });
 $('#mapTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; A.blip(); mapTab = b.dataset.m; drawMapOv(); });
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && G.mode === 'explore') { if ($('#mapov').classList.contains('show')) closeMap(); else openMap(); } });
+
+/* ---------- tela cheia ao começar ---------- */
+let fsNext = null;
+function goFull() { const d = document.documentElement; try { const r = (d.requestFullscreen || d.webkitRequestFullscreen).call(d); r && r.catch && r.catch(() => {}); } catch (e) {} }
+function askFull(next) {
+  const d = document.documentElement, can = !!(d.requestFullscreen || d.webkitRequestFullscreen) && document.fullscreenEnabled !== false;
+  if (!can || document.fullscreenElement || document.webkitFullscreenElement) return next();
+  fsNext = next; $('#fsAsk').className = 'ov show';
+}
