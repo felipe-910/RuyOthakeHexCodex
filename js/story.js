@@ -517,7 +517,7 @@ async function quadroAct(n) {
   if (F['q' + n]) return showDoc(titles[n], n === 4 ? 'Cada vez que você olha, uma pessoa a menos está olhando para a câmera.' : 'Você já entrou nesse quadro.', { img, cls: 'pic' });
   setControls(false); A.static(0.25, 0.12); G.flash = 0.5;
   if (n === 1) startMG(MG_DRIVE, async () => { F.q1 = 1; addDoc('laco', 'Laço da Clara', 'Um laço amarelo de cabelo. Você saiu do quadro com ele na mão.\n\nO nome dela era Clara.'); toast('Arquivo: Laço da Clara'); await sayP([{ who: 'Reche', text: 'Clara... A filha dele.' }]); setControls(true); });
-  if (n === 2) startMG2();
+  if (n === 2) startMG(MG_FRIEND, async () => { F.q2 = 1; give('gravador'); await sayP([{ who: 'Reche', text: 'O Nathan tentou salvar ele.' }]); setControls(true); });
   if (n === 3) startMG(MG_CHURROS, async () => { F.q3 = 1; give('saquinho'); await sayP([{ who: 'Reche', text: 'O Senhor Versátil entrou procurando o pai da menina. E nunca mais saiu.' }]); setControls(true); });
   if (n === 4) startMG(MG_PHOTO, async () => { F.q4 = 1; await readDoc('verso', 'Verso da foto', 'Turma 04 — primeiro dia — 22/08/1998\n\nUma lista de nomes escrita à mão. Um deles está circulado: "Helena (17)".'); setControls(true); });
 }
@@ -1159,13 +1159,13 @@ document.addEventListener('click', async e => {
 });
 $('#pauseBtn').addEventListener('click', () => { G.paused = true; input.jx = input.jy = 0; P.vx = P.vy = 0; resetKnob(); if (G.mode === 'tape' && Voice.ok) try { speechSynthesis.pause(); } catch (e) {} $('#pause').classList.add('show'); });
 $('#invBtn').addEventListener('click', () => { A.blip(); openInv(); });
-$('#bA').addEventListener('pointerdown', e => { e.preventDefault(); if (G.near && G.controls && !G.dialog && !G.ui) G.near.act(); });
+$('#bA').addEventListener('pointerdown', e => { e.preventDefault(); if (G.near && G.controls && !G.dialog && !G.ui && G.mode === 'explore') G.near.act(); });
 $('#bExt').addEventListener('pointerdown', e => { e.preventDefault(); useExt(); });
 $('#bFoco').addEventListener('pointerdown', e => { e.preventDefault(); useFoco(); });
 $('#bSair').addEventListener('pointerdown', e => { e.preventDefault(); A.blip(); unhide(); });
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); input.keys[k] = true; keyAxis();
-  if (k === ' ' || k === 'enter' || k === 'e') { if (G.dialog) nextLine(); else if (G.hidden) unhide(); else if (G.near && G.controls && !G.ui) G.near.act(); }
+  if (k === ' ' || k === 'enter' || k === 'e') { if (G.dialog) nextLine(); else if (G.hidden) unhide(); else if (G.near && G.controls && !G.ui && G.mode === 'explore') G.near.act(); }
   if (k === 'i' && G.mode === 'explore') { if (G.ui) closeInv(); else openInv(); }
   if (k === 'f') useExt(); if (k === 'q') useFoco();
 });

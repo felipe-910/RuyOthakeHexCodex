@@ -332,3 +332,8 @@ body:not(.portrait) #hud .hl{max-width:calc(100% - 270px)}
 #fsAsk .fsTxt{font-family:'VT323',monospace;font-size:21px;color:#bdb3a1;line-height:1.15}
 #fsAsk button.alt{background:transparent;margin-top:10px}
 @media (max-height:520px){#mgBtn{left:auto;right:calc(env(safe-area-inset-right) + 24px);transform:none;bottom:24px}}
+
+/* minijogos 8-bit */
+body.mg #controls .acts{display:none!important}
+#mgBtn{font-family:'VT323',monospace!important;letter-spacing:.08em;text-transform:uppercase;border-radius:6px!important;image-rendering:pixelated}
+body.portrait #mgBtn{left:auto;right:calc(env(safe-area-inset-right) + 22px);transform:none;bottom:calc(env(safe-area-inset-bottom) + 60px)}
