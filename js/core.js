@@ -16,7 +16,7 @@ function resize() {
   cv.height = lc.height = Math.round(H * DPR);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
   portrait = H > W * 1.05;
-  S = portrait ? W / 185 : Math.max(H / 215, W / 390);
+  S = portrait ? W / 158 : Math.max(H / 182, W / 335);
   document.body.classList.toggle('portrait', portrait);
 }
 addEventListener('resize', resize);

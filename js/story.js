@@ -5,7 +5,7 @@
 const G = {
   mode: 'menu', map: MAPS.house, t: 0, camX: 0, camY: 0, shake: 0, fade: 1, fadeTarget: 0, flash: 0,
   bulb: 1, bulbOffT: 0, tv: 1, tvOn: true, tvGlow: false, paused: false, vibe: true, controls: false, dialog: false, ui: false,
-  near: null, props: [], npcs: [], objs: [], zones: [], open: [], inv: [], box: [], docs: [], mem: [],
+  near: null, visited: {}, props: [], npcs: [], objs: [], zones: [], open: [], inv: [], box: [], docs: [], mem: [],
   hp: 3, ext: 0, ch: 1, clock: '23:48', objText: '', flashlight: false, focus: 0, focusCD: 0, hidden: null,
   canela: 0, hurtFx: 0, invuln: 0, blackout: false, prevMode: null, still: 0,
 };
@@ -100,7 +100,7 @@ function buildHouse() {
     obj(120, 178, () => say([{ who: '', text: 'Uma foto antiga da família.' }, { who: '', text: 'Alguém rabiscou por cima de um dos rostos. Várias vezes.' }])),
     obj(120, 232, () => say([{ who: '', text: 'O relógio do corredor parou à meia-noite.' }])),
   ];
-  const zones = [{ test: () => P.y > 316, fn: fatherTalk }];
+  const zones = [{ test: () => PO.y > 316, fn: fatherTalk }];
   return { props, npcs: [], objs, zones };
 }
 
@@ -214,10 +214,10 @@ function buildOffice() {
     obj(0, 0, takeKeyFromCart, { label: 'Pegar chave', dyn: () => CH.on && CH.stun > 0 && F.email && !has('chaveOlho') && !inBox('chaveOlho') && !F.olhoOpen ? [CH.x, CH.y - 6] : null }),
   ];
   const zones = [
-    { test: () => P.y < 304 && G.ch === 1, fn() { if (!F.inside) { F.inside = 1; A.bell(0.08); if (!F.note) objective('procure instruções na recepção'); } } },
+    { test: () => PO.y < 304 && G.ch === 1, fn() { if (!F.inside) { F.inside = 1; A.bell(0.08); if (!F.note) objective('procure instruções na recepção'); } } },
     { test: () => F.paiEco && Math.hypot(P.x - 26, P.y - 252) < 46, fn: paiVanish, again: 1 },
-    { test: () => F.subChaseDone && !F.calledHome && inSafe(P.x, P.y) && P.x < 120, fn: callHomeEvent, again: 1 },
-    { test: () => F.ch === 6 && F.cutDone && !F.boss && !F.bossDone && P.x > 272 && P.y > 160 && P.y < 240, fn: startBoss, again: 1 },
+    { test: () => F.subChaseDone && !F.calledHome && inSafe(P.x, P.y) && PO.x < 120, fn: callHomeEvent, again: 1 },
+    { test: () => F.ch === 6 && F.cutDone && !F.boss && !F.bossDone && PO.x > 272 && PO.y > 160 && PO.y < 240, fn: startBoss, again: 1 },
   ];
   return { props, npcs: [paiNPC()], objs, zones };
 }
@@ -277,12 +277,13 @@ function buildTop() {
     obj(101, 72, () => readDoc('memo', 'Memorando do Nathan', 'O 04 não é uma cópia do Seu Zé. É o próprio Seu Zé, que entrou no prédio no dia 13.\n\nNão é para ninguém saber disso.\n\n— N.')),
     obj(104, 120, () => goMap('office', 264, 126, 'down'), { label: 'Elevador' }),
   ];
-  const zones = [{ test: () => !F.nathanTalk && P.y < 100, fn: nathanAct }];
+  const zones = [{ test: () => !F.nathanTalk && PO.y < 100, fn: nathanAct }];
   return { props, npcs, objs, zones };
 }
 
+const PO = { get x() { return G.map.ux(P.x); }, get y() { return G.map.uy(P.y); } }; // posição do jogador em coordenadas do roteiro
 function loadMap(name, x, y, dir) {
-  const m = MAPS[name]; G.map = m; P.x = x; P.y = y; P.vx = P.vy = 0; P.dir = dir || 'down'; P.phase = 0; P.lastStep = 0; G.near = null;
+  const m = MAPS[name]; G.map = m; P.x = m.wx(x); P.y = m.wy(y); G.visited[name] = 1; P.vx = P.vy = 0; P.dir = dir || 'down'; P.phase = 0; P.lastStep = 0; G.near = null;
   const b = name === 'house' ? buildHouse() : name === 'office' ? buildOffice() : name === 'sub' ? buildSub() : name === 'top' ? buildTop() : name === 'office98' ? buildOffice98() : { props: [], npcs: [], objs: [], zones: [] };
   G.props = b.props; G.npcs = b.npcs; G.objs = b.objs; G.zones = b.zones.map(z => Object.assign({ done: false }, z));
   $('#bA').classList.remove('show');
@@ -374,6 +375,7 @@ async function monitorAct() {
 }
 function areaName(map, x, y) {
   if (map === 'sub') return 'no subsolo';
+  if (MAPS[map]) { x = MAPS[map].ux(x); y = MAPS[map].uy(y); }
   const tx = x / T, ty = y / T;
   if (ty < 6) return tx < 7 ? 'na sala de segurança' : tx < 16 ? 'no laboratório' : 'na sala de descanso';
   if (ty < 9) return 'no corredor';
@@ -615,7 +617,7 @@ async function paiVanish() {
 }
 async function churIntro() {
   setClock('01:10'); setControls(false);
-  CH.on = true; CH.map = 'office'; CH.x = 21.5 * T; CH.y = 7.8 * T; CH.state = 'intro'; CH.cart = true; CH.stun = 0; CH.waitT = 0;
+  CH.on = true; CH.map = 'office'; chPut(21.5 * T, 7.8 * T); CH.state = 'intro'; CH.cart = true; CH.stun = 0; CH.waitT = 0;
   F.churOn = 1; A.bell(0.3); await wait(600);
   P.dir = 'right';
   await sayP([{ who: '', text: 'Um rangido de rodas. No fim do corredor, parado embaixo da luz...' }, { who: 'Churreiro', text: 'Olha o churros! Quentinho!' }]);
@@ -652,7 +654,7 @@ async function sala13Act() {
     A.play('choro', 0.8); A.bell(0.4); G.shake = 0.6;
     await sayP([{ who: '', text: 'O sino. Lá no corredor. Ele desceu.' }]);
     A.stop('choro');
-    CH.on = true; CH.map = 'sub'; CH.x = 4.5 * T; CH.y = 11 * T; CH.state = 'chase'; CH.cart = false; CH.stun = 0; CH.waitT = 0;
+    CH.on = true; CH.map = 'sub'; chPut(4.5 * T, 11 * T); CH.state = 'chase'; CH.cart = false; CH.stun = 0; CH.waitT = 0;
     F.subChase = 1; objective('fuja! volte para a escada (sala do canto)');
     return;
   }
@@ -664,7 +666,7 @@ async function sala13Act() {
   say([{ who: '', text: 'A cadeira de teste no meio dos televisores.' }]);
 }
 async function afterSubChase() {
-  F.subChaseDone = 1; CH.map = 'office'; CH.x = 19 * T; CH.y = 12 * T; CH.state = 'patrol'; CH.cart = false; F.cartLanch = 1;
+  F.subChaseDone = 1; CH.map = 'office'; chPut(19 * T, 12 * T); CH.state = 'patrol'; CH.cart = false; F.cartLanch = 1;
   await sayP([{ who: '', text: 'Você bate a porta do subsolo. Do outro lado, o sino toca até parar.' }]);
   objective('volte para a sala de segurança');
 }
@@ -694,7 +696,7 @@ async function nathanAct() {
     ]);
     give('fita00');
     await sayP([{ who: 'Nathan', text: 'Cinco lembranças dele estão espalhadas pelo prédio. Uma caneca, uma fita, um bilhete, o crachá e uma foto. Junte o que conseguir.' }, { who: 'Nathan', text: 'E cuidado. Agora ele não vai mais só andar.' }]);
-    CH.on = true; if (CH.map !== 'office') { CH.map = 'office'; CH.x = 19 * T; CH.y = 12 * T; } CH.state = 'patrol';
+    CH.on = true; if (CH.map !== 'office') { CH.map = 'office'; chPut(19 * T, 12 * T); } CH.state = 'patrol';
     memObjective(); setControls(true); checkpoint(); return;
   }
   if (has('gravador') && !F.truth) {
@@ -748,7 +750,7 @@ async function onTapeCut() {
 }
 async function startBoss() {
   F.boss = 1; setControls(false); A.bell(0.4);
-  CH.on = true; CH.map = 'office'; CH.x = 312; CH.y = 176; CH.boss = true; CH.state = 'chase'; CH.cart = false; CH.valves = 0; CH.stun = 0;
+  CH.on = true; CH.map = 'office'; chPut(312, 176); CH.boss = true; CH.state = 'chase'; CH.cart = false; CH.valves = 0; CH.stun = 0;
   G.open = G.open.filter(o => o !== 'office:L');
   await sayP([{ who: '', text: 'A lanchonete está iluminada como em 1998. A fritadeira ferve. A porta bate atrás de você.' }, { who: 'Churreiro', text: 'Olha o churros! Quentinho! Ninguém compra mais...' }, { who: '', text: 'Atordoe ele e feche os três registros de gás.' }]);
   objective('feche os 3 registros de gás (0/3)'); setControls(true);
@@ -805,7 +807,7 @@ async function ending() {
    ========================================================== */
 let mg2 = null;
 function startMG2() {
-  mg2 = { back: { map: G.map.name, x: P.x, y: P.y }, round: 0, chOn: CH.on };
+  mg2 = { back: { map: G.map.name, x: PO.x, y: PO.y }, round: 0, chOn: CH.on };
   CH.on = false; G.flashlight = false;
   G.mode = 'mg2'; $('#mghud').className = 'show'; hud(false);
   P.look = { shirt: '#3a5a8a', hair: '#3a2a1a' };
@@ -844,12 +846,14 @@ async function mg2Reach() {
    CHURREIRO
    ========================================================== */
 const WPS = [[4, 8], [12, 7], [20, 8], [19, 11], [21, 13], [12, 12], [5, 13], [3, 17], [11, 17], [6, 10]];
+function chPut(x, y) { const m = MAPS[CH.map]; CH.x = m.wx(x); CH.y = m.wy(y); }
 function chBlocked(tx, ty) {
   const m = MAPS[CH.map];
   if (solidTile(tx, ty, m)) return true;
-  if (CH.map === 'office' && ty >= 19) return true;
+  const otx = m.otx(tx), oty = m.oty(ty);
+  if (CH.map === 'office' && oty >= 19) return true;
   if (m.safe.some(([a, b, c, d]) => tx >= a && tx <= c && ty >= b && ty <= d)) return true;
-  if (CH.boss && !(tx >= 17 && tx <= 22 && ty >= 10 && ty <= 14)) return true;
+  if (CH.boss && !(otx >= 17 && otx <= 22 && oty >= 10 && oty <= 14)) return true;
   return false;
 }
 function bfs(sx, sy, tx, ty) {
@@ -916,7 +920,7 @@ function updateChurreiro(dt) {
   if (CH.state === 'chase' || CH.state === 'intro') target = CH.lastSeen || { x: P.x, y: P.y };
   else if (CH.state === 'search') { CH.searchT -= dt; if (CH.searchT <= 0) { CH.state = 'patrol'; CH.path = []; } target = CH.lastSeen; }
   if (CH.state === 'patrol') {
-    const wp = WPS[CH.wp % WPS.length]; target = { x: wp[0] * T + 8, y: wp[1] * T + 8 };
+    const wp = WPS[CH.wp % WPS.length], wm = MAPS[CH.map]; target = { x: wm.wx(wp[0] * T + 8), y: wm.wy(wp[1] * T + 8) };
     if (CH.map !== 'office') target = { x: P.x, y: P.y };
     if (Math.hypot(target.x - CH.x, target.y - CH.y) < 10) { CH.wp = (CH.wp + 1) % WPS.length; CH.path = []; }
   }
@@ -977,8 +981,8 @@ function gameOver() {
   setTimeout(() => $('#over').classList.add('show'), 900);
 }
 function snapshot() {
-  return JSON.stringify({ F, ch: G.ch, clock: G.clock, map: G.map.name, x: P.x, y: P.y, inv: G.inv, box: G.box, docs: G.docs, mem: G.mem, hp: G.hp, ext: G.ext, open: G.open, obj: G.objText,
-    CH: { on: CH.on, map: CH.map, x: CH.x, y: CH.y, cart: CH.cart } });
+  return JSON.stringify({ F, ch: G.ch, clock: G.clock, map: G.map.name, x: G.map.ux(P.x), y: G.map.uy(P.y), inv: G.inv, box: G.box, docs: G.docs, mem: G.mem, hp: G.hp, ext: G.ext, open: G.open, obj: G.objText,
+    CH: { on: CH.on, map: CH.map, x: MAPS[CH.map || 'office'].ux(CH.x), y: MAPS[CH.map || 'office'].uy(CH.y), cart: CH.cart } });
 }
 function saveGame() { try { localStorage.setItem(SAVE_KEY, snapshot()); } catch (e) {} }
 function checkpoint() { saveGame(); }
@@ -987,7 +991,7 @@ function loadGame() {
   if (!s) return false;
   hideAll(); A.init(); Voice.unlock();
   F = s.F || {}; G.ch = s.ch; G.inv = s.inv; G.box = s.box; G.docs = s.docs; G.mem = s.mem; G.hp = Math.max(1, s.hp); G.ext = s.ext; G.open = s.open;
-  Object.assign(CH, s.CH, { state: 'patrol', path: [], stun: 0, waitT: 2, boss: false, valves: 0 });
+  Object.assign(CH, s.CH, { state: 'patrol', path: [], stun: 0, waitT: 2, boss: false, valves: 0 }); if (CH.map && MAPS[CH.map]) chPut(s.CH.x, s.CH.y);
   if (F.boss) { F.boss = 0; F.v1 = F.v2 = F.v3 = 0; G.open = G.open.filter(o => o !== 'office:L'); G.open.push('office:L'); }
   G.blackout = !!(F.cutDone && !F.bossDone); G.hidden = null; G.invuln = 2; P.look = {};
   G.flashlight = s.map !== 'house'; G.tvOn = false; setClock(s.clock);
@@ -1057,7 +1061,7 @@ function update(dt) {
   G.fade += (G.fadeTarget - G.fade) * Math.min(1, dt * 2.2);
   if (G.mode === 'tape') { updateTape(dt); return; }
   if (G.mode === 'mg') { if (MG && !G.dialog && !G.ui) { MG.t += dt; MG.update(dt); } return; }
-  if (G.mode === 'menu') { P.x = 96 + Math.sin(G.t * 0.07) * 30; P.y = 210 + Math.sin(G.t * 0.045) * 150; updateCamera(false); return; }
+  if (G.mode === 'menu') { P.x = WX(96 + Math.sin(G.t * 0.07) * 30); P.y = WY(210 + Math.sin(G.t * 0.045) * 150); updateCamera(false); return; }
 
   P.moving = false;
   if (!isFinite(P.x) || !isFinite(P.y)) { P.x = P.lx || 96; P.y = P.ly || 100; P.vx = P.vy = 0; }
@@ -1084,20 +1088,20 @@ function update(dt) {
     let near = null, best = 22;
     for (const o of G.objs) {
       if (o.vis && !o.vis()) continue;
-      let ox = o.x, oy = o.y; if (o.dyn) { const p = o.dyn(); if (!p) continue; [ox, oy] = p; }
+      let ox = WX(o.x), oy = WY(o.y); if (o.dyn) { const p = o.dyn(); if (!p) continue; [ox, oy] = p; }
       const dd = Math.hypot(ox - P.x, oy - (P.y - 8)); if (dd < best) { best = dd; near = o; }
     }
     if (near !== G.near) { G.near = near; $('#bA').classList.toggle('show', !!near); $('#bA').textContent = near ? (near.label || 'Examinar') : 'Examinar'; }
     for (const z of G.zones) if ((!z.done || z.again) && z.test()) { z.done = true; z.fn(); }
     if (G.map.name === 'house' && G.t - G.lastCall > 22 && G.calls < 3) callFather(false);
     // espelho: ficar parado
-    if (G.map.name === 'office' && F.nathanTalk && !G.mem.includes('bilhete') && Math.hypot(P.x - 222, P.y - 30) < 18 && !P.moving) { G.still += dt; if (G.still > 3) { G.still = 0; setControls(false); sayP([{ who: '', text: 'Você fica parado. O reflexo continua se mexendo... e aponta para trás do espelho.' }, { who: '', text: 'Atrás do espelho, preso na moldura: um bilhete do Nicolau para o Nathan.' }]).then(() => { addMem('bilhete'); setControls(true); }); } } else G.still = 0;
+    if (G.map.name === 'office' && F.nathanTalk && !G.mem.includes('bilhete') && Math.hypot(PO.x - 222, PO.y - 30) < 18 && !P.moving) { G.still += dt; if (G.still > 3) { G.still = 0; setControls(false); sayP([{ who: '', text: 'Você fica parado. O reflexo continua se mexendo... e aponta para trás do espelho.' }, { who: '', text: 'Atrás do espelho, preso na moldura: um bilhete do Nicolau para o Nathan.' }]).then(() => { addMem('bilhete'); setControls(true); }); } } else G.still = 0;
     // fuga do subsolo
-    if (F.subChase && !F.subChaseDone && G.map.name === 'sub' && Math.hypot(P.x - 328, P.y - 248) < 18) { F.subChase = 0; goMap('office', 352, 124, 'left').then(afterSubChase); }
+    if (F.subChase && !F.subChaseDone && G.map.name === 'sub' && Math.hypot(PO.x - 328, PO.y - 248) < 18) { F.subChase = 0; goMap('office', 352, 124, 'left').then(afterSubChase); }
   }
   if (G.mode === 'mg2' && mg2 && mg2.active) {
     mg2.t -= dt; $('#mgHint').textContent = mg2.t > 0 ? `Encontre o Nicolau — ${Math.ceil(mg2.t)}s` : 'Esfriou... mas encontre ele mesmo assim';
-    if (Math.hypot(P.x - mg2.nico[0], P.y - mg2.nico[1]) < 22) mg2Reach();
+    if (Math.hypot(PO.x - mg2.nico[0], PO.y - mg2.nico[1]) < 22) mg2Reach();
   }
   // foco da lanterna
   if (G.focus > 0) {
@@ -1187,3 +1191,164 @@ function frame(dt) {
   else { renderWorld(); postFX(); }
 }
 requestAnimationFrame(loop);
+
+/* ==========================================================
+   ALVOS DO OBJETIVO — setas no mundo e marcadores no mapa
+   ========================================================== */
+const ROUTE = { office: { sub: [364, 122], top: [264, 118] }, sub: { office: [328, 246], top: [328, 246] }, top: { office: [104, 120], sub: [104, 120] } };
+const MEM_AT = { caneca: ['office', 357, 180], foto: ['office', 106, 166], bilhete: ['office', 222, 26], cracha: ['sub', 200, 130], festa: ['top', 188, 48] };
+function objTargets() {
+  const t = G.objText || '', L = [], add = (m, x, y) => L.push([m, x, y]);
+  if (!t) return L;
+  const has2 = id => has(id) || inBox(id);
+  if (t.startsWith('vá até a sala')) add('house', 96, 330);
+  else if (t.startsWith('entre no prédio')) add('office', 112, 296);
+  else if (t.startsWith('procure instruções')) add('office', 92, 222);
+  else if (t.includes('telefone')) add('office', 76, 38);
+  else if (t.includes('fita de treinamento')) add('office', 41, 40);
+  else if (t.includes('Fita 04 e depois')) { if (has2('fita04')) add('office', 41, 40); else if (!F.nathanTalk) add('top', 112, 64); }
+  else if (/assista à Fita 0[23]/.test(t)) add('office', 41, 40);
+  else if (t.includes('painel no corredor')) add('office', 26, 118);
+  else if (t.includes('fusíveis')) {
+    if (!F.fus1) { if (!doorOpen(MAPS.office, 'L') && !has2('chaveLanch')) add('office', 147, 192); else add('office', 289, 180); }
+    if (!F.fus2 && F.marmita) add('office', 136, 132);
+    if (!L.length) add('office', 26, 118);
+  }
+  else if (t.includes('sala de segurança')) add('office', 48, 56);
+  else if (t.includes('Chave do Olho')) { if (CH.on) L.push([CH.map, CH.x, CH.y, 1]); }
+  else if (t.includes('porta do olho')) add('office', 184, 118);
+  else if (t.includes('computador da recepção')) add('office', 127, 222);
+  else if (t.includes('Peças Hexagonais')) {
+    if (!F.tio) add('office', F.pushed ? 60 : 28, 90);
+    if (!F.peca2) add('office', 304, 22);
+    if (F.tio && !F.peca3 && F.stain) add('office', 62, 70);
+  }
+  else if (t.includes('último andar')) { if (!F.nathanTalk) add('top', 112, 64); }
+  else if (t.includes('explore o subsolo')) {
+    if (!F.esp) add('sub', 74, 80); else if (!F.tioRoom) add('sub', 144, 56);
+    else if (!G.docs.find(d => d.id === 'helena')) add('sub', 82, 262); else if (!F.grav) add('sub', 167, 180); else add('sub', 264, 66);
+  }
+  else if (t.includes('volte para a escada')) add('sub', 328, 246);
+  else if (t.includes('lembranças')) { for (const k in MEM_AT) if (!G.mem.includes(k)) add(...MEM_AT[k]); }
+  else if (t.includes('Sala 13')) add('sub', 264, 66);
+  else if (t.includes('vá até a lanchonete')) add('office', 320, 200);
+  else if (t.includes('registros de gás')) { if (!F.v1) add('office', 284, 226); if (!F.v2) add('office', 334, 232); if (!F.v3) add('office', 300, 186); }
+  return L;
+}
+// alvos no mapa atual, em coordenadas do mundo (se o alvo está em outro andar, aponta para a passagem)
+function curTargets() {
+  const here = G.map.name, all = objTargets();
+  const conv = ([m, x, y, raw]) => raw ? [x, y] : [MAPS[m].wx(x), MAPS[m].wy(y)];
+  const on = all.filter(t => t[0] === here);
+  if (on.length) return on.map(conv);
+  const other = all.find(t => ROUTE[here] && ROUTE[here][t[0]]);
+  if (other) { const [x, y] = ROUTE[here][other[0]]; return [[G.map.wx(x), G.map.wy(y)]]; }
+  return [];
+}
+function arrowAt(x, y, s, col) {
+  ctx.beginPath(); ctx.moveTo(x - 4 * s, y - 5 * s); ctx.lineTo(x + 4 * s, y - 5 * s); ctx.lineTo(x, y); ctx.closePath();
+  ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.stroke(); ctx.fillStyle = col; ctx.fill();
+}
+function drawMarkers(cam, sx, sy) {
+  if (G.mode !== 'explore' || G.hidden || G.map.name === 'office98') return;
+  const b = Math.sin(G.t * 5) * 2;
+  const tg = curTargets();
+  const [vw, vh] = viewSize();
+  ctx.setTransform(DPR * S, 0, 0, DPR * S, (-cam[0] * S + sx) * DPR, (-cam[1] * S + sy) * DPR);
+  const nearPos = G.near ? (G.near.dyn ? G.near.dyn() : [WX(G.near.x), WY(G.near.y)]) : null;
+  const off = [];
+  for (const [x, y] of tg) {
+    const inView = x > cam[0] + 4 && x < cam[0] + vw - 4 && y > cam[1] + 10 && y < cam[1] + vh - 4;
+    if (!inView) { off.push([x, y]); continue; }
+    ctx.save(); ctx.shadowColor = 'rgba(232,196,106,.9)'; ctx.shadowBlur = 6; arrowAt(x, y - 15 + b, 1.15, '#e8c46a'); ctx.restore();
+  }
+  if (nearPos && !tg.some(([x, y]) => Math.hypot(x - nearPos[0], y - nearPos[1]) < 6)) arrowAt(nearPos[0], nearPos[1] - 13 + b * 0.6, 0.8, 'rgba(240,235,225,.92)');
+  // alvo fora da tela: seta na borda apontando para ele
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (off.length) {
+    let best = null, bd = 1e9; for (const p of off) { const d = Math.hypot(p[0] - P.x, p[1] - P.y); if (d < bd) { bd = d; best = p; } }
+    const px = (P.x - cam[0]) * S * DPR, py = (P.y - 10 - cam[1]) * S * DPR;
+    const tx = (best[0] - cam[0]) * S * DPR, ty = (best[1] - cam[1]) * S * DPR;
+    const a = Math.atan2(ty - py, tx - px), mg = 46 * DPR;
+    const hw = cv.width / 2 - mg, hh = cv.height / 2 - mg - 30 * DPR, cx = cv.width / 2, cy = cv.height / 2 + 10 * DPR;
+    const k = Math.min(hw / Math.abs(Math.cos(a) || 1e-6), hh / Math.abs(Math.sin(a) || 1e-6));
+    const ex = cx + Math.cos(a) * k, ey = cy + Math.sin(a) * k, r = 11 * DPR * (1 + 0.08 * Math.sin(G.t * 5));
+    ctx.save(); ctx.translate(ex, ey); ctx.rotate(a); ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.moveTo(r, 0); ctx.lineTo(-r * 0.7, -r * 0.75); ctx.lineTo(-r * 0.35, 0); ctx.lineTo(-r * 0.7, r * 0.75); ctx.closePath();
+    ctx.lineWidth = 2 * DPR; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.stroke(); ctx.fillStyle = '#e8c46a'; ctx.fill(); ctx.restore();
+  }
+}
+
+/* ---------- mapa ---------- */
+const MAP_NAMES = { house: 'Casa', office: 'Térreo', sub: 'Subsolo', top: 'Último andar' };
+const ROOMS = {
+  house: [['Quarto', 96, 72], ['Corredor', 96, 205], ['Sala', 96, 330]],
+  office: [['Segurança', 56, 34], ['Laboratório', 184, 34], ['Descanso', 324, 34], ['Corredor', 150, 124], ['Recepção', 110, 250], ['Lanchonete', 320, 196], ['Rua', 190, 340]],
+  sub: [['Arquivo', 56, 50], ['Sala do tio', 144, 50], ['Sala 13', 264, 50], ['Corredor', 230, 124], ['Alojamento 17', 64, 214], ['Gravação', 168, 214], ['Escada', 296, 214]],
+  top: [['Escritório do Nathan', 112, 70]],
+};
+let mapTab = 'office';
+function openMap() {
+  if (G.mode !== 'explore' || G.dialog || G.ui) return;
+  G.ui = true; setControls(false); A.blip();
+  mapTab = G.map.name === 'office98' ? 'office' : G.map.name;
+  $('#mapov').className = 'ov show'; drawMapOv();
+}
+function closeMap() { $('#mapov').className = 'ov'; G.ui = false; if (G.mode === 'explore' && !G.hidden) setControls(true); }
+function drawMapOv() {
+  const floors = ['house', 'office', 'sub', 'top'].filter(n => G.visited[n] || n === mapTab);
+  const tabs = $('#mapTabs'); tabs.innerHTML = floors.length > 1 ? floors.map(n => `<button data-m="${n}" class="${n === mapTab ? 'on' : ''}">${MAP_NAMES[n]}${objTargets().some(t => t[0] === n) ? ' •' : ''}</button>`).join('') : '';
+  const m = MAPS[mapTab], rows = m.rows, cols = rows[0].length, nr = rows.length;
+  const c = $('#mapCv'), land = innerHeight < 520;
+  const cssW = land ? Math.min(innerWidth * 0.62, (innerHeight * 0.94 - 30) * cols / nr) : Math.min(innerWidth - 72, 520);
+  const ts = Math.floor(cssW / cols * DPR), pad = 6 * DPR;
+  c.width = cols * ts + pad * 2; c.height = nr * ts + pad * 2;
+  if (land) { c.style.height = (c.height / DPR) + 'px'; c.style.width = (c.width / DPR) + 'px'; } else { c.style.width = ''; c.style.height = ''; }
+  const x = c.getContext('2d');
+  x.fillStyle = '#070707'; x.fillRect(0, 0, c.width, c.height);
+  const safe = (tx, ty) => m.safe.some(([a, b, cc, d]) => tx >= a && tx <= cc && ty >= b && ty <= d);
+  for (let ty = 0; ty < nr; ty++) for (let tx = 0; tx < cols; tx++) {
+    const ch = rows[ty][tx], X = pad + tx * ts, Y = pad + ty * ts;
+    let col = null;
+    if (ch === '.') col = safe(tx, ty) ? '#2c4a36' : '#3a3f47';
+    else if (ch === 'o') col = '#22252a';
+    else if (ch === 'U') col = '#c9b064';
+    else if (m.doors[ch]) col = ch === 'E' ? (F.elevOk ? '#4f8a5f' : '#7a6a3a') : doorOpen(m, ch) ? '#4f8a5f' : '#b03a2e';
+    if (col) { x.fillStyle = col; x.fillRect(X, Y, ts, ts); }
+  }
+  // contorno das paredes
+  x.fillStyle = '#9a948a';
+  for (let ty = 0; ty < nr; ty++) for (let tx = 0; tx < cols; tx++) {
+    const ch = rows[ty][tx]; if (ch !== '#') continue;
+    const fl = (a, b) => { const r = rows[b]; const q = r && r[a]; return q && q !== '#'; };
+    const X = pad + tx * ts, Y = pad + ty * ts, w = Math.max(1, Math.round(ts * 0.18));
+    if (fl(tx, ty + 1)) x.fillRect(X, Y + ts - w, ts, w); if (fl(tx, ty - 1)) x.fillRect(X, Y, ts, w);
+    if (fl(tx + 1, ty)) x.fillRect(X + ts - w, Y, w, ts); if (fl(tx - 1, ty)) x.fillRect(X, Y, w, ts);
+  }
+  // nomes das salas
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  const fs = Math.max(10 * DPR, ts * 0.62);
+  x.font = `500 ${fs}px Oswald, 'Arial Narrow', sans-serif`;
+  for (const [n, ox, oy] of ROOMS[mapTab] || []) { x.fillStyle = 'rgba(0,0,0,.55)'; const w = x.measureText(n.toUpperCase()).width; x.fillRect(pad + m.wx(ox) / T * ts - w / 2 - 3, pad + m.wy(oy) / T * ts - fs * 0.6, w + 6, fs * 1.2); x.fillStyle = '#d8d1c4'; x.fillText(n.toUpperCase(), pad + m.wx(ox) / T * ts, pad + m.wy(oy) / T * ts); }
+  // objetivos
+  const toM = (wx, wy) => [pad + wx / T * ts, pad + wy / T * ts];
+  for (const [mm, ox, oy, raw] of objTargets()) {
+    if (mm !== mapTab) continue;
+    const [px, py] = raw ? toM(ox, oy) : toM(m.wx(ox), m.wy(oy));
+    x.strokeStyle = 'rgba(232,196,106,.5)'; x.lineWidth = 2 * DPR; x.beginPath(); x.arc(px, py, ts * 1.1, 0, 7); x.stroke();
+    x.fillStyle = '#e8c46a'; x.beginPath(); x.arc(px, py, ts * 0.45, 0, 7); x.fill();
+  }
+  // jogador
+  if (mapTab === G.map.name || (mapTab === 'office' && G.map.name === 'office98')) {
+    const [px, py] = toM(P.x, P.y - 6);
+    const ang = { up: -Math.PI / 2, down: Math.PI / 2, left: Math.PI, right: 0 }[P.dir];
+    x.save(); x.translate(px, py); x.rotate(ang); x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 1.5 * DPR;
+    x.beginPath(); x.moveTo(ts * 0.85, 0); x.lineTo(-ts * 0.5, -ts * 0.55); x.lineTo(-ts * 0.5, ts * 0.55); x.closePath(); x.stroke(); x.fill(); x.restore();
+  }
+  const away = objTargets().filter(t => t[0] !== mapTab).map(t => MAP_NAMES[t[0]]);
+  $('#mapObj').textContent = G.objText ? 'Objetivo: ' + G.objText + (away.length && !objTargets().some(t => t[0] === mapTab) ? ` — ${[...new Set(away)].join(', ')}` : '') : 'Sem objetivo no momento.';
+}
+$('#mapBtn').addEventListener('click', () => openMap());
+$('#mapClose').addEventListener('click', () => { A.blip(); closeMap(); });
+$('#mapTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; A.blip(); mapTab = b.dataset.m; drawMapOv(); });
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && G.mode === 'explore') { if ($('#mapov').classList.contains('show')) closeMap(); else openMap(); } });

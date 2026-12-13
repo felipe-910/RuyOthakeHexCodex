@@ -292,3 +292,38 @@ body.portrait #extras{justify-content:flex-end;padding-bottom:calc(env(safe-area
   #doc .card{padding:12px}
   #docBody img{max-height:40vh}
 }
+
+/* mapa */
+#mapBtn{pointer-events:auto;font-family:'VT323',monospace;font-size:20px;height:52px;padding:0 14px;border:1px solid rgba(200,190,170,.25);background:rgba(0,0,0,.5);color:#cfc8bb}
+#mapTabs{display:flex;gap:6px;margin-bottom:10px}
+#mapTabs button{flex:1;font-family:'VT323',monospace;font-size:20px;padding:8px 4px;border:1px solid #333;background:#151313;color:#aaa}
+#mapTabs button.on{background:#3a0e0e;color:#fff;border-color:#8a1d1d}
+#mapCv{display:block;width:100%;height:auto;background:#070707;border:1px solid #222}
+#mapObj{font-family:'VT323',monospace;font-size:20px;color:#e8c46a;margin-top:10px;line-height:1.1}
+#mapLeg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-family:'VT323',monospace;font-size:17px;color:#9a9286}
+#mapLeg i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}
+#mapLeg .lv{background:#fff;border-radius:50%}#mapLeg .lo{background:#e8c46a;border-radius:50%}#mapLeg .ls{background:#2c4a36}#mapLeg .ll{background:#b03a2e}
+#mapov .card{width:min(100%,560px)}
+@media (max-height:520px){
+  #mapov .card{width:auto;max-width:96vw;display:grid;grid-template-columns:auto 220px;grid-template-rows:auto 1fr auto auto;gap:0 14px;align-items:start}
+  #mapTabs{grid-column:2;grid-row:1;flex-direction:column}
+  #mapCv{grid-column:1;grid-row:1/5;width:auto;height:calc(94vh - 30px);max-width:62vw}
+  #mapObj{grid-column:2;grid-row:2}#mapLeg{grid-column:2;grid-row:3}#mapClose{grid-column:2;grid-row:4}
+  #mapBtn,#invBtn{height:44px}
+}
+#mapCv{position:static;inset:auto}
+body.portrait #hud{flex-wrap:wrap}
+body.portrait #hud .hr{order:1;margin-left:auto}
+body.portrait #hud .hl{order:2;max-width:100%;width:100%;margin-top:6px;flex-direction:row;align-items:flex-start;justify-content:space-between}
+body.portrait #mapBtn,body.portrait #invBtn{height:44px;font-size:19px;padding:0 12px}
+body.portrait #pauseBtn{width:44px;height:44px}
+body:not(.portrait) #hud .hl{max-width:calc(100% - 270px)}
+
+@media (max-height:520px){
+  #mapTabs{display:grid!important;grid-template-columns:1fr 1fr;gap:5px}
+  #mapTabs button{font-size:17px;padding:4px 2px}
+  #mapObj{font-size:17px;margin-top:6px}
+  #mapLeg{font-size:15px;gap:2px 10px;margin-top:4px}
+  #mapClose{margin-top:8px!important;padding:6px!important;font-size:19px!important}
+  #mapov .card{padding:10px 12px}
+}

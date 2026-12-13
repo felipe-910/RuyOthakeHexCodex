@@ -2,15 +2,17 @@
 /* ==========================================================
    MUNDO — mapas, desenho, colisão, luz, câmera
    ========================================================== */
-function rect(c, x, y, w, h) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
-function circ(c, x, y, r) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+let WARP = null; // ativo só durante extra(): converte coordenadas antigas -> mapa ampliado
+function rect(c, x, y, w, h) { if (WARP) { x = WARP.wx(x); y = WARP.wy(y); } ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
+function circ(c, x, y, r) { if (WARP) { x = WARP.wx(x); y = WARP.wy(y); } ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
 function picOnWall(img, x, y, w, h, frame = '#3a2a1c') {
+  if (WARP) { const m = WARP; x = m.wx(x); y = m.wy(y); WARP = null; try { picOnWall(img, x, y, w, h, frame); } finally { WARP = m; } return; }
   rect(frame, x - 1.5, y - 1.5, w + 3, h + 3);
   if (ready(img)) { const ar = img.naturalWidth / img.naturalHeight; let sw = img.naturalWidth, sh = img.naturalHeight; if (w / h > ar) sh = sw * h / w; else sw = sh * w / h; ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h); }
   else rect('#444', x, y, w, h);
   rect('rgba(255,240,200,.08)', x, y, w, 1);
 }
-function txtW(t, x, y, size, col, align = 'center') { ctx.font = `bold ${size}px Arial, sans-serif`; ctx.textAlign = align; ctx.fillStyle = col; ctx.fillText(t, x, y); ctx.textAlign = 'left'; }
+function txtW(t, x, y, size, col, align = 'center') { if (WARP) { x = WARP.wx(x); y = WARP.wy(y); } ctx.font = `bold ${size}px Arial, sans-serif`; ctx.textAlign = align; ctx.fillStyle = col; ctx.fillText(t, x, y); ctx.textAlign = 'left'; }
 
 /* ---------- pessoas ---------- */
 function drawPerson(x, y, dir, o = {}) {
@@ -58,13 +60,33 @@ function drawCart(x, y, t) {
 
 /* ---------- mapas ---------- */
 const MAPS = {};
-function mapDef(name, rows, o) { const m = Object.assign({ name, rows, doors: {}, safe: [], dark: 0.6 }, o); MAPS[name] = m; return m; }
+/* ampliação dos mapas: duplica colunas/linhas e converte coordenadas antigas (px) para o mapa novo */
+function mkAxis(n, dup) {
+  const span = new Array(n).fill(1); dup.forEach(i => span[i]++);
+  const start = [], old = []; let k = 0;
+  for (let i = 0; i < n; i++) { start[i] = k; for (let j = 0; j < span[i]; j++) old[k + j] = i; k += span[i]; }
+  return { n, span, start, old, N: k };
+}
+function axW(a, v) { const t = Math.floor(v / T); if (t < 0) return v; if (t >= a.n) return v + (a.N - a.n) * T; return (a.start[t] + (v - t * T) / T * a.span[t]) * T; }
+function axU(a, v) { const t = Math.floor(v / T); if (t < 0) return v; if (t >= a.N) return v - (a.N - a.n) * T; const o = a.old[t]; return (o + (v - a.start[o] * T) / (a.span[o] * T)) * T; }
+function mapDef(name, rows, o) {
+  const m = Object.assign({ name, rows, doors: {}, safe: [], dark: 0.6, grow: [[], []] }, o);
+  const ax = mkAxis(rows[0].length, m.grow[0]), ay = mkAxis(rows.length, m.grow[1]);
+  m.rows = []; rows.forEach((r, j) => { const nr = r.split('').map((c, i) => c.repeat(ax.span[i])).join(''); for (let k = 0; k < ay.span[j]; k++) m.rows.push(nr); });
+  m.wx = v => axW(ax, v); m.wy = v => axW(ay, v); m.ux = v => axU(ax, v); m.uy = v => axU(ay, v);
+  m.otx = t => ax.old[t] ?? t; m.oty = t => ay.old[t] ?? t;
+  m.ls = (ax.N / ax.n + ay.N / ay.n) / 2;
+  m.safe = m.safe.map(([a, b, c, d]) => [ax.start[a], ay.start[b], ax.start[c] + ax.span[c] - 1, ay.start[d] + ay.span[d] - 1]);
+  MAPS[name] = m; return m;
+}
+const WX = x => G.map.wx(x), WY = y => G.map.wy(y);
 
 mapDef('house', [
   '############', '#..........#', '#..........#', '#..........#', '#..........#', '#..........#', '#..........#', '#..........#', '#..........#',
   '#####..#####', '####....####', '####....####', '####....####', '####....####', '####....####', '####....####', '#####..#####',
   '#..........#', '#..........#', '#..........#', '#..........#', '#..........#', '#..........#', '#..........#', '#..........#', '############',
 ], {
+  grow: [[2, 9], [4, 20, 22]],
   wall(x, y) { return y <= 9 ? '#262c38' : y <= 16 ? '#241f27' : '#2b221b'; },
   floor(x, y, px, py) {
     if (y <= 8) { rect('#271d16', px, py, T, T); rect('rgba(0,0,0,.25)', px, py + ((x % 2) ? 5 : 11), T, 1); }
@@ -118,7 +140,9 @@ const officeFloor = (x, y, px, py) => {
   else if (x >= 17) { rect(((x + y) % 2) ? '#3a2a22' : '#2d211b', px, py, T, T); }
   else { rect(((x + y) % 2) ? '#23262c' : '#202328', px, py, T, T); rect('rgba(255,255,255,.03)', px, py, T, 1); }
 };
+const OFFICE_GROW = [[2, 5, 10, 13, 20, 21], [2, 4, 8, 11, 13, 16]];
 mapDef('office', OFFICE_ROWS, {
+  grow: OFFICE_GROW,
   wall(x, y) { return y <= 6 && x >= 8 && x <= 15 ? '#5a5e60' : y <= 8 ? '#20262b' : '#252a31'; },
   floor: officeFloor,
   doors: {
@@ -156,7 +180,7 @@ mapDef('office', OFFICE_ROWS, {
     rect('#3a3f46', 18, 98, 18, 12); rect(F.power ? '#2be070' : '#c0392b', 20, 100, 3, 2);
     // recepção: logo, quadro de fotos, quadro 4
     ctx.strokeStyle = 'rgba(160,30,30,.35)'; ctx.lineWidth = 2; ctx.beginPath();
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; ctx.lineTo(112 + Math.cos(a) * 14, 253 + Math.sin(a) * 14); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; ctx.lineTo(WARP.wx(112) + Math.cos(a) * 14, WARP.wy(253) + Math.sin(a) * 14); }
     ctx.closePath(); ctx.stroke();
     txtW('HEX CODEX', 52, 155, 7, 'rgba(190,40,40,.75)');
     for (let i = 0; i < 4; i++) { rect('#2a2118', 92 + i * 7, 147, 5, 7); rect(F.fotoOk ? '#7a7268' : '#4a4640', 93 + i * 7, 148, 3, 5); }
@@ -166,12 +190,13 @@ mapDef('office', OFFICE_ROWS, {
     picOnWall(IMG.q3, 340, 146, 9, 12);
     // saída e portas de vidro
     rect('#0f3a1f', 104, 299, 16, 4); rect('#2be070', 106, 300, 12, 2);
-    ctx.fillStyle = 'rgba(120,160,190,.12)'; ctx.fillRect(96, 304, 32, 16);
+    rect('rgba(120,160,190,.12)', 96, 304, 32, 16);
     rect('rgba(160,190,210,.35)', 96, 304, 32, 1); rect('rgba(160,190,210,.35)', 112, 304, 1, 16);
     circ(G.bulb > 0.5 && !F.power ? '#c0392b' : '#3a1210', 100, 122, 2);
   },
 });
 mapDef('office98', OFFICE_ROWS.map(r => r.replace(/[ONLES]/g, '.')), {
+  grow: OFFICE_GROW,
   wall(x, y) { return y <= 6 && x >= 8 && x <= 15 ? '#8a8e90' : '#4a5560'; },
   floor: officeFloor, dark: 0.12,
   lights() { return [[200, 54, 120, 0.9], [80, 122, 120, 0.9], [300, 122, 120, 0.9], [120, 230, 160, 0.9], [320, 200, 90, 0.9], [50, 50, 90, 0.9], [328, 54, 90, 0.9]]; },
@@ -199,6 +224,7 @@ mapDef('sub', [
   '#.....################',
   '######################',
 ], {
+  grow: [[2, 10, 18], [3, 8, 12]],
   wall() { return '#2a2626'; },
   floor(x, y, px, py) {
     if (x === 20 && y === 15) { for (let i = 0; i < 4; i++) rect(i % 2 ? '#3a3636' : '#2a2626', px, py + i * 4, T, 4); return; }
@@ -217,18 +243,21 @@ mapDef('sub', [
 mapDef('top', [
   '##############', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '##############',
 ], {
+  grow: [[4, 9], [3, 5]],
   wall() { return '#2b2f36'; },
   floor(x, y, px, py) { rect(((x + y) % 2) ? '#2a2026' : '#241b20', px, py, T, T); },
   dark: 0.45,
   lights() { return [[112, 20, 140, 0.8 * G.tv], [104, 120, 40, 0.5], [176, 30, 40, 0.5]]; },
   tints() { return [[112, 20, 120, `rgba(60,90,150,${0.22 * G.tv})`]]; },
   extra() {
-    for (let i = 0; i < 7; i++) { rect('#0d0d0d', 20 + i * 26, 2, 22, 12); ctx.globalAlpha = .55; ctx.drawImage(NT(i + (G.t * 10 | 0)), 0, 0, 20, 10, 21 + i * 26, 3, 20, 10); ctx.globalAlpha = 1; rect('rgba(80,120,200,.25)', 21 + i * 26, 3, 20, 10); }
+    for (let i = 0; i < 7; i++) { rect('#0d0d0d', 20 + i * 26, 2, 22, 12); ctx.globalAlpha = .55; ctx.drawImage(NT(i + (G.t * 10 | 0)), 0, 0, 20, 10, WARP.wx(21 + i * 26), WARP.wy(3), 20, 10); ctx.globalAlpha = 1; rect('rgba(80,120,200,.25)', 21 + i * 26, 3, 20, 10); }
     rect('#0a0c10', 96, 128, 16, 16); rect('#3d4248', 98, 128, 6, 14); rect('#3d4248', 105, 128, 6, 14);
   },
 });
 
 /* ---------- colisão ---------- */
+function propOff(p) { const m = G.map, cx = p.x + p.w / 2, cy = p.y + p.h / 2; return [m.wx(cx) - cx, m.wy(cy) - cy]; }
+function drawOff(dx, dy, f) { ctx.save(); ctx.translate(dx, dy); try { f(); } finally { ctx.restore(); } }
 const isFloorCh = c => c === '.' || c === 'o';
 function doorOpen(map, c) { return G.open.includes(map.name + ':' + c); }
 function solidTile(tx, ty, map = G.map) {
@@ -242,7 +271,7 @@ function blocked(x, y) {
   const hw = 4, hh = 3;
   for (const [cx, cy] of [[x - hw, y - hh], [x + hw, y - hh], [x - hw, y], [x + hw, y]])
     if (solidTile(Math.floor(cx / T), Math.floor(cy / T))) return true;
-  for (const p of G.props) if (p.solid && x + hw > p.x && x - hw < p.x + p.w && y > p.y && y - hh < p.y + p.h) return true;
+  for (const p of G.props) if (p.solid) { const [dx, dy] = propOff(p); if (x + hw > p.x + dx && x - hw < p.x + p.w + dx && y > p.y + dy && y - hh < p.y + p.h + dy) return true; }
   return false;
 }
 function inSafe(x, y, map = G.map) { const tx = Math.floor(x / T), ty = Math.floor(y / T); return map.safe.some(([a, b, c, d]) => tx >= a && tx <= c && ty >= b && ty <= d); }
@@ -268,7 +297,7 @@ function drawTiles(x0, y0, x1, y1) {
     for (let tx = Math.max(0, x0); tx <= Math.min(rows[ty].length - 1, x1); tx++) {
       const c = rows[ty][tx], px = tx * T, py = ty * T;
       if (isFloorCh(c) || c === 'U') {
-        m.floor(tx, ty, px, py);
+        m.floor(m.otx(tx), m.oty(ty), px, py);
         const up = rows[ty - 1] && rows[ty - 1][tx];
         if (up && !isFloorCh(up) && up !== 'U' && !(m.doors[up] && doorOpen(m, up))) { const g = ctx.createLinearGradient(0, py, 0, py + 7); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(px, py, T, 7); }
         const lf = rows[ty][tx - 1];
@@ -278,22 +307,23 @@ function drawTiles(x0, y0, x1, y1) {
       const below = rows[ty + 1] && rows[ty + 1][tx];
       const face = isFloorCh(below) || below === 'U';
       if (face || m.doors[c]) {
-        rect(m.wall(tx, ty), px, py, T, T);
+        rect(m.wall(m.otx(tx), m.oty(ty)), px, py, T, T);
         rect('rgba(0,0,0,.35)', px, py, T, 3); rect('rgba(0,0,0,.4)', px, py + T - 2, T, 2); rect('rgba(255,255,255,.03)', px, py + 3, 1, T - 5);
       } else rect('#060608', px, py, T, T);
       if (m.doors[c]) drawDoorTile(m, c, px, py);
     }
   }
-  if (m.extra) m.extra();
+  if (m.extra) { WARP = m; try { m.extra(); } finally { WARP = null; } }
 }
 
 /* ---------- câmera ---------- */
 function viewSize() { return [W / S, H / S]; }
 function updateCamera(snap) {
   const [vw, vh] = viewSize(), mw = G.map.rows[0].length * T, mh = G.map.rows.length * T;
-  let tx = P.x - vw / 2, ty = P.y - 12 - vh / 2;
+  const hd = document.getElementById('hud'), hp = G.mode === 'explore' && hd ? hd.offsetHeight / S : 0; // não esconder o topo das salas atrás do HUD
+  let tx = P.x - vw / 2, ty = P.y - 12 - (vh + hp) / 2;
   tx = vw >= mw ? (mw - vw) / 2 : clamp(tx, 0, mw - vw);
-  ty = vh >= mh ? (mh - vh) / 2 : clamp(ty, 0, mh - vh);
+  ty = vh - hp >= mh ? (mh - vh - hp) / 2 : clamp(ty, -hp, mh - vh);
   if (snap) { G.camX = tx; G.camY = ty; } else { G.camX += (tx - G.camX) * 0.12; G.camY += (ty - G.camY) * 0.12; }
 }
 
@@ -308,17 +338,17 @@ function renderWorld() {
   ctx.setTransform(DPR * S, 0, 0, DPR * S, (-cam[0] * S + sx) * DPR, (-cam[1] * S + sy) * DPR);
   const [vw, vh] = viewSize();
   drawTiles(Math.floor(cam[0] / T) - 1, Math.floor(cam[1] / T) - 1, Math.ceil((cam[0] + vw) / T) + 1, Math.ceil((cam[1] + vh) / T) + 1);
-  G.props.filter(p => p.floor && (!p.vis || p.vis())).forEach(p => p.draw());
+  G.props.filter(p => p.floor && (!p.vis || p.vis())).forEach(p => { const [dx, dy] = propOff(p); drawOff(dx, dy, () => p.draw()); });
   ctx.fillStyle = 'rgba(0,0,0,.3)';
-  G.props.filter(p => p.solid && !p.noShadow && (!p.vis || p.vis())).forEach(p => { ctx.beginPath(); ctx.rect(p.x + 2, p.y + 3, p.w, p.h); ctx.fill(); });
-  const list = G.props.filter(p => !p.floor && (!p.vis || p.vis())).map(p => ({ y: p.y + p.h, d: () => p.draw() }));
-  G.npcs.forEach(n => { if (!n.vis || n.vis()) list.push({ y: n.y, d: () => n.draw() }); });
+  G.props.filter(p => p.solid && !p.noShadow && (!p.vis || p.vis())).forEach(p => { const [dx, dy] = propOff(p); ctx.beginPath(); ctx.rect(p.x + 2 + dx, p.y + 3 + dy, p.w, p.h); ctx.fill(); });
+  const list = G.props.filter(p => !p.floor && (!p.vis || p.vis())).map(p => { const [dx, dy] = propOff(p); return { y: p.y + p.h + dy, d: () => drawOff(dx, dy, () => p.draw()) }; });
+  G.npcs.forEach(n => { if (!n.vis || n.vis()) { const dx = m.wx(n.x) - n.x, dy = m.wy(n.y) - n.y; list.push({ y: n.y + dy, d: () => drawOff(dx, dy, () => n.draw()) }); } });
   if (CH.on && CH.map === m.name) list.push({ y: CH.y, d: drawChurreiro });
   if (G.mode !== 'menu' && !G.hidden) list.push({ y: P.y, d: () => { ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(P.x, P.y + 1, 6, 2.5, 0, 0, 7); ctx.fill(); drawPerson(P.x, P.y, P.dir, Object.assign({ phase: P.phase, moving: P.moving }, P.look)); } });
   list.sort((a, b) => a.y - b.y).forEach(o => o.d());
   if (m.name === 'office') {
     ctx.strokeStyle = 'rgba(170,190,220,.35)'; ctx.lineWidth = 0.6; ctx.beginPath();
-    for (const d of rain) { d.y += 5; d.x -= 1; if (d.y > 368) { d.y = 320 + rnd(-30, 0); d.x = rnd(0, 390); } if (d.y > 320) { ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 1.2, d.y + 5); } }
+    for (const d of rain) { d.y += 5; d.x -= 1; if (d.y > 368) { d.y = 320 + rnd(-30, 0); d.x = rnd(0, 390); } if (d.y > 320) { const rx = m.wx(d.x), ry = m.wy(d.y); ctx.moveTo(rx, ry); ctx.lineTo(rx - 1.2, ry + 5); } }
     ctx.stroke();
   }
   ctx.restore();
@@ -329,7 +359,7 @@ function renderWorld() {
   lx.clearRect(0, 0, lc.width, lc.height);
   lx.fillStyle = `rgba(0,0,0,${m.dark + (G.blackout ? 0.3 : 0)})`; lx.fillRect(0, 0, lc.width, lc.height);
   lx.globalCompositeOperation = 'destination-out';
-  const LT = m.lights().concat([[P.x, P.y - 10, m.name === 'house' ? 70 : 62, 0.7]]);
+  const LT = m.lights().map(([x, y, r, a]) => [m.wx(x), m.wy(y), r * m.ls, a]).concat([[P.x, P.y - 10, m.name === 'house' ? 70 : 62, 0.7]]);
   for (const [wx, wy, wr, a] of LT) {
     if (a <= 0.01) continue;
     const [x, y] = toScr(wx, wy), r = wr * S * DPR;
@@ -348,7 +378,7 @@ function renderWorld() {
   ctx.drawImage(lc, 0, 0);
   ctx.globalCompositeOperation = 'lighter';
   for (const [wx, wy, wr, col] of m.tints()) {
-    const [x, y] = toScr(wx, wy), r = wr * S * DPR;
+    const [x, y] = toScr(m.wx(wx), m.wy(wy)), r = wr * m.ls * S * DPR;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
@@ -360,6 +390,7 @@ function renderWorld() {
     ctx.fillStyle = `rgba(255,235,200,${0.25 * (0.5 + 0.5 * Math.sin(G.t * 1.3 + mo.p))})`; ctx.fillRect(lt[0] + mo.x, lt[1] + mo.y, 0.8, 0.8);
   }
   ctx.globalCompositeOperation = 'source-over';
+  if (G.mode !== 'menu') drawMarkers(cam, sx, sy);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
