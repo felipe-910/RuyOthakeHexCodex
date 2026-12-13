@@ -17,7 +17,7 @@ function resize() {
   cv.height = lc.height = Math.round(H * DPR);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
   portrait = H > W * 1.05;
-  S = portrait ? W / 165 : Math.max(H / 195, W / 350);
+  S = portrait ? W / 185 : Math.max(H / 215, W / 390);
   document.body.classList.toggle('portrait', portrait);
 }
 addEventListener('resize', resize);
@@ -656,7 +656,7 @@ const TAPE = [
   { k: 'slide', n: 1, title: 'Olá, novo colaborador!', body: 'Esta fita vai prepará-lo para o seu primeiro turno como vigia noturno.', say: 'Olá, novo colaborador! Esta fita vai prepará-lo para o seu primeiro turno como vigia noturno.', d: 3.5 },
   { k: 'slide', n: 2, title: 'O que fazemos', body: 'Aqui estudamos como as pessoas se comportam, como se lembram e como percebem o mundo ao seu redor.', say: 'Aqui estudamos como as pessoas se comportam, como se lembram, e como percebem o mundo ao seu redor.', d: 4, icon: 'brain' },
   { k: 'slide', n: 3, title: 'Nossos fundadores', body: 'Fundado em 1994 por Nicolau e Nathan.', say: 'O Hex Codex foi fundado em mil novecentos e noventa e quatro por dois criadores. Nicolau. E Nathan.', d: 4.5, photos: 1 },
-  { k: 'missing', d: 10.6 },
+  { k: 'missing', d: 7.3 },
   { k: 'slide', n: 4, title: 'Regra nº 1', body: 'Faça uma ronda completa pelo prédio a cada hora.', say: 'Regra número um. Faça uma ronda completa pelo prédio a cada hora.', d: 3.2, icon: 'clock' },
   { k: 'slide', n: 5, title: 'Regra nº 2', body: 'As portas do subsolo devem permanecer fechadas.', say: 'Regra número dois. As portas do subsolo devem permanecer fechadas.', d: 3.2, icon: 'door' },
   { k: 'slide', n: 6, title: 'Regra nº 3', body: 'Se ouvir alguém digitando, não responda.', say: 'Regra número três. Se ouvir alguém digitando, não responda.', d: 3.2, icon: 'keys' },
@@ -724,10 +724,11 @@ function updateTape(dt) {
   if (st.say && !TP.spoke && TP.t > 0.4) { TP.spoke = true; TP.said = false; Voice.say(st.say, () => { TP.said = true; }); }
   if (st.k === 'psa') { at('eas', 0.2, () => { A.tone(853, 1.6, 0.06, 'square'); A.tone(960, 1.6, 0.06, 'square'); }); }
   if (st.k === 'missing') {
-    at('st', 0.0, () => { Voice.stop(); if (A.hum) A.ramp(A.hum.og.gain, 0, 0.05); A.static(0.5, 0.25); });
-    at('choro', 3.0, () => { A.static(0.3, 0.2); A.choro(); A.tone(48, 6, 0.07, 'sawtooth'); });
-    at('flash', 5.0, () => { A.thud(); vibrate([200, 60, 200]); });
-    at('cut', 9.0, () => { A.stopChoro(); A.static(1.4, 0.35); vibrate(300); });
+    at('st', 0.0, () => { Voice.stop(); if (A.hum) A.ramp(A.hum.og.gain, 0, 0.05); A.static(0.4, 0.25); });
+    at('choro', 0.3, () => { A.choro(); });
+    at('i2', 2.3, () => { A.static(0.15, 0.2); vibrate(80); });
+    at('i3', 4.3, () => { A.static(0.15, 0.25); vibrate(150); });
+    at('cut', 6.5, () => { A.stopChoro(); A.static(1.0, 0.35); });
   }
   if (TP.t >= st.d && TP.said) tapeNext();
 }
@@ -985,41 +986,23 @@ function drawDist(img, x, y, w, h, k) {
 }
 function drawMissing(t) {
   const clk = TP.clock;
-  if (t < 0.3) { ctx.drawImage(NT(clk * 30 | 0), 0, 0, TW, TH); return; }
-  if (t < 3.0) { drawPoster(t); return; }
-  if (t < 5.0) {
-    // a foto do cartaz começa a se deformar
-    const k = (t - 3) / 2;
-    drawPoster(t);
-    const fs = 104, f1 = 40 * 0.95, fx = TW / 2 - fs / 2, fy = 5 + 38 + 17;
-    ctx.globalAlpha = Math.min(1, k * 1.6); drawDist(dist[0], fx, fy - 4, fs, fs * 1.25 * 0.85, k * 0.6); ctx.globalAlpha = 1;
-    if (Math.random() < k * 0.25) drawDist(dist[1], fx, fy - 4, fs, fs * 1.06, k);
-    ctx.fillStyle = `rgba(0,0,0,${k * 0.5})`; ctx.fillRect(0, 0, TW, TH);
-    if (Math.random() < 0.15) for (let i = 0; i < 4; i++) ctx.drawImage(NT(i), 0, 0, 128, 6, rnd(-40, 0), rnd(0, TH), TW + 40, rnd(2, 10));
-    return;
+  if (t < 0.3 || t >= 6.5) { rect('#000', 0, 0, TW, TH); ctx.globalAlpha = 0.85; ctx.drawImage(NT(clk * 30), 0, 0, TW, TH); ctx.globalAlpha = 1; return; }
+  rect('#000', 0, 0, TW, TH);
+  const stage = t < 2.3 ? 0 : t < 4.3 ? 1 : 2;
+  const h = 214, cy = TH / 2;
+  if (stage === 0) {
+    // ele normal (preto e branco)
+    if (face.gray) ctx.drawImage(face.gray, TW / 2 - h / 2, cy - h / 2, h, h);
+  } else {
+    const img = dist[stage - 1], w = h * 0.8, k = stage === 1 ? 0.15 : 0.3;
+    drawDist(img, TW / 2 - w / 2, cy - h / 2, w, h, k);
   }
-  if (t < 9.0) {
-    // close: as duas imagens alternando, cada vez mais rápido
-    const k = clamp((t - 5) / 4, 0, 1);
-    rect('#000', 0, 0, TW, TH);
-    const rate = 1.5 + k * 14, which = Math.floor(t * rate) % 2 === 1 && Math.random() < 0.35 + k * 0.5 ? 1 : 0;
-    const z = 1 + k * 0.35, w = 210 * z, h = w * 1.25, x = TW / 2 - w / 2 + rnd(-2, 2) * k, y = TH / 2 - h * 0.42 + rnd(-2, 2) * k;
-    drawDist(dist[which], x, y, w, h, 0.25 + k * 0.75);
-    if (which === 0 && k > 0.3) { ctx.globalCompositeOperation = 'difference'; ctx.globalAlpha = 0.25 * k; drawDist(dist[1], x + 3, y, w, h, k); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
-    // rasgos horizontais
-    for (let i = 0; i < 3 + k * 8; i++) {
-      const yy = rnd(0, tc.height), hh = rnd(2, 12) * TS;
-      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(tc, 0, yy, tc.width, hh, rnd(-40, 40) * TS * k, yy, tc.width, hh); ctx.restore();
-    }
-    ctx.fillStyle = 'rgba(255,255,255,.75)';
-    for (let i = 0; i < 60; i++) ctx.fillRect(rnd(-20, TW), i % 2 ? rnd(0, 24) : rnd(212, TH), rnd(4, 40), 0.6);
-    if (Math.random() < k * 0.12) { rect(Math.random() < 0.5 ? '#fff' : '#000', 0, 0, TW, TH); }
-    const vg = ctx.createRadialGradient(TW / 2, TH / 2, 50, TW / 2, TH / 2, 220);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.9)');
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, TW, TH);
-    return;
-  }
-  rect('#000', 0, 0, TW, TH); ctx.globalAlpha = t < 9.8 ? 0.9 : 0.4; ctx.drawImage(NT(clk * 30 | 0), 0, 0, TW, TH); ctx.globalAlpha = 1;
+  // rasgos rápidos na troca de imagem
+  const sinceCut = stage === 0 ? t - 0.3 : stage === 1 ? t - 2.3 : t - 4.3;
+  if (sinceCut < 0.18) for (let i = 0; i < 6; i++) ctx.drawImage(NT(i), 0, 0, 128, 6, rnd(-40, 0), rnd(0, TH), TW + 40, rnd(2, 14));
+  const vg = ctx.createRadialGradient(TW / 2, TH / 2, 70, TW / 2, TH / 2, 210);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.85)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, TW, TH);
 }
 
 function renderTape() {
