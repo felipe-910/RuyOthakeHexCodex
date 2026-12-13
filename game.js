@@ -127,7 +127,7 @@ const A = {
       const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 60;
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 180;
       const og = c.createGain(); og.gain.value = 0.05; o.connect(lp).connect(og).connect(g); o.start();
-      this.hum = { g, n, o, lp };
+      this.hum = { g, n, o, lp, og };
       this.ramp(g.gain, 1, 0.3);
     } else if (!on && this.hum) {
       const h = this.hum; this.hum = null; this.ramp(h.g.gain, 0, 0.4);
@@ -695,7 +695,7 @@ const Music = {
     for (let i = 0; i < 4; i++) this.note(this.mel[(this.step * 4 + i) % 16], t + i * 0.48, 0.4, 'square', 0.018);
     this.step++;
   },
-  start() { if (this.iv) return; this.step = 0; this.bar(); this.iv = setInterval(() => this.bar(), 1920); },
+  start() { /* sem música de fundo */ },
   stop() { clearInterval(this.iv); this.iv = null; },
 };
 
@@ -712,7 +712,7 @@ function tapeNext() {
   if (!st) { endTape(); return; }
   if (st.k === 'logo') Music.start();
   if (st.k === 'missing') Music.stop();
-  if (TAPE[TP.i - 1] && TAPE[TP.i - 1].k === 'missing') { A.stopChoro(); Music.start(); }
+  if (TAPE[TP.i - 1] && TAPE[TP.i - 1].k === 'missing') { A.stopChoro(); if (A.hum) A.ramp(A.hum.og.gain, 0.05, 0.3); }
   if (st.k === 'static') Music.stop();
 }
 function at(name, time, fn) { if (TP.t >= time && !TP.fired[name]) { TP.fired[name] = 1; fn(); } }
@@ -724,8 +724,8 @@ function updateTape(dt) {
   if (st.say && !TP.spoke && TP.t > 0.4) { TP.spoke = true; TP.said = false; Voice.say(st.say, () => { TP.said = true; }); }
   if (st.k === 'psa') { at('eas', 0.2, () => { A.tone(853, 1.6, 0.06, 'square'); A.tone(960, 1.6, 0.06, 'square'); }); }
   if (st.k === 'missing') {
-    at('st', 0.3, () => { A.static(0.5, 0.25); Voice.say('Ni. Nico. Nicolau.', () => {}); });
-    at('choro', 3.0, () => { Voice.stop(); A.static(0.3, 0.2); A.choro(); A.tone(48, 6, 0.07, 'sawtooth'); });
+    at('st', 0.0, () => { Voice.stop(); if (A.hum) A.ramp(A.hum.og.gain, 0, 0.05); A.static(0.5, 0.25); });
+    at('choro', 3.0, () => { A.static(0.3, 0.2); A.choro(); A.tone(48, 6, 0.07, 'sawtooth'); });
     at('flash', 5.0, () => { A.thud(); vibrate([200, 60, 200]); });
     at('cut', 9.0, () => { A.stopChoro(); A.static(1.4, 0.35); vibrate(300); });
   }
