@@ -37,7 +37,7 @@ const ITEMS = {
   fita12: { n: 'Fita 12', d: '"Sujeito 01". Assista no videocassete da sala de segurança.' },
   fita00: { n: 'Fita 00', d: 'A gravação original do primeiro teste. Leve à cadeira da Sala 13.' },
   gravador: { n: 'Gravador do Nathan', d: 'Um gravador de bolso de 1998. Tem uma mensagem gravada pelo Nathan.' },
-  saquinho: { n: 'Saquinho de churros', d: 'Ainda quente. Veio de dentro do quadro.' },
+  saquinho: { n: 'Saquinho de churros', d: 'Vazio. Escrito à caneta: "por conta da casa". Estava grampeado no dossiê do Experimento 04.' },
 };
 const MEMS = { caneca: 'A caneca com o nome dele', festa: 'A fita da festa de 1997', bilhete: 'O bilhete para o Nathan', cracha: 'O crachá', foto: 'A foto original, sem rabisco' };
 const invCount = () => G.inv.length;
@@ -145,6 +145,7 @@ function buildOffice() {
     prop(20, 166, 12, 12, () => { rect('#2a2420', 21, 170, 10, 8); circ('#1e3322', 26, 167, 7); circ('#284a2e', 24, 165, 4); }),
     prop(220, 166, 12, 12, () => { rect('#2a2420', 221, 170, 10, 8); circ('#1e3322', 226, 167, 7); circ('#284a2e', 228, 165, 4); }),
     hideProp(200, 260, 16, 26, '#3a3f46'),
+    prop(222, 228, 14, 10, () => { rect('#4a3a2a', 222, 228, 14, 10); rect('#5a4a3a', 222, 228, 14, 2); if (!F.dossie) { rect('#8a1d1d', 224, 229, 9, 6); rect('#e8e0c8', 225, 230, 6, 1); } }),
     // lanchonete
     prop(276, 164, 72, 12, () => { rect('#7a5a3a', 276, 164, 72, 12); rect('#9a7a5a', 276, 164, 72, 2); rect('#333', 284, 166, 10, 6); }),
     prop(350, 162, 14, 14, () => { rect('#666', 350, 162, 14, 14); rect(F.power ? '#c86020' : '#3a2a1a', 352, 164, 10, 8); }),
@@ -185,8 +186,8 @@ function buildOffice() {
     obj(136, 132, () => { F.fus2 = 1; give('fus2'); say([{ who: '', text: 'Uma marmita aberta, ainda quente. Dentro, no lugar da comida, um fusível.' }, { who: 'Reche', text: '...Pai?' }]); }, { vis: () => F.marmita && !F.fus2 }),
     obj(250, 122, () => { F.extGot = 1; give('extintor'); G.ext += 3; say([{ who: '', text: 'Um extintor de incêndio. Dá pra usar umas três vezes.' }, { who: '', text: 'Use o botão "Extintor" quando o Churreiro estiver perto para atordoá-lo.' }]); }, { vis: () => F.ch >= 3 && !F.extGot }),
     hideObj(125, 130, 'armário de limpeza'),
-    obj(80, 128, () => quadroAct(1), { label: 'Quadro' }),
-    obj(148, 128, () => quadroAct(2), { label: 'Quadro' }),
+    obj(80, 128, () => quadroAct(3), { label: 'Quadro' }),
+    obj(144, 128, () => quadroAct(4), { label: 'Quadro' }),
     obj(184, 118, () => doorAct('O'), { label: 'Porta' }),
     obj(312, 118, () => doorAct('N'), { label: 'Porta' }),
     obj(264, 118, elevatorAct, { label: 'Elevador' }),
@@ -195,8 +196,9 @@ function buildOffice() {
     obj(92, 222, () => { F.note = 1; say([{ who: '', text: 'Um bilhete na recepção:' }, { who: '', text: '"Reche, seja bem-vindo à Hex Codex. Sua primeira missão: assistir à fita de treinamento na sala de segurança. — Coordenação"' }], () => { if (!F.f01) objective('assista à fita de treinamento na sala de segurança'); }); }, { vis: () => !F.note }),
     obj(127, 222, computerAct, { label: 'Computador' }),
     obj(147, 192, cofre1Act, { label: 'Cofre' }),
-    obj(182, 176, () => quadroAct(4), { label: 'Quadro' }),
-    obj(210, 176, () => quadroAct(3), { label: 'Quadro' }),
+    obj(173, 176, () => quadroAct(1), { label: 'Quadro' }),
+    obj(200, 176, () => quadroAct(2), { label: 'Quadro' }),
+    obj(229, 244, dossieAct, { label: 'Pasta' }),
     obj(106, 166, fotosAct, { vis: () => F.nathanTalk && !G.mem.includes('foto') }),
     obj(30, 256, () => { F.n1Got = 1; give('cartaoN1'); say([{ who: '', text: 'Na cadeira onde o pai estava sentado, um cartão de acesso. Ainda morno.' }]); }, { vis: () => F.paiGone && !F.n1Got }),
     obj(112, 300, () => say([{ who: 'Reche', text: 'Não dá pra ir embora agora. Não sem entender o que está acontecendo.' }]), { vis: () => F.ch >= 2 }),
@@ -513,13 +515,13 @@ async function computerTopAct() {
 }
 async function quadroAct(n) {
   const img = ['', 'img/quadro1.jpg', 'img/quadro2.jpg', 'img/quadro3.jpg', 'img/quadro4.jpg'][n];
-  const titles = ['', 'Quadro: A filha', 'Quadro: O amigo', 'Quadro: O último churros', 'Quadro: A Turma 04'];
-  if (F['q' + n]) return showDoc(titles[n], n === 4 ? 'Cada vez que você olha, uma pessoa a menos está olhando para a câmera.' : 'Você já entrou nesse quadro.', { img, cls: 'pic' });
+  const titles = ['', 'Quadro: A filha', 'Quadro: Os dias seguintes', 'Quadro: A ideia', 'Quadro: O plano'];
+  if (F['q' + n]) return showDoc(titles[n], 'Você já entrou nesse quadro.', { img, cls: 'pic' });
   setControls(false); A.static(0.25, 0.12); G.flash = 0.5;
   if (n === 1) startMG(MG_DRIVE, async () => { F.q1 = 1; addDoc('laco', 'Laço da Clara', 'Um laço amarelo de cabelo. Você saiu do quadro com ele na mão.\n\nO nome dela era Clara.'); toast('Arquivo: Laço da Clara'); await sayP([{ who: 'Reche', text: 'Clara... A filha dele.' }]); setControls(true); });
-  if (n === 2) startMG(MG_FRIEND, async () => { F.q2 = 1; give('gravador'); await sayP([{ who: 'Reche', text: 'O Nathan tentou salvar ele.' }]); setControls(true); });
-  if (n === 3) startMG(MG_CHURROS, async () => { F.q3 = 1; give('saquinho'); await sayP([{ who: 'Reche', text: 'O Senhor Versátil entrou procurando o pai da menina. E nunca mais saiu.' }]); setControls(true); });
-  if (n === 4) startMG(MG_PHOTO, async () => { F.q4 = 1; await readDoc('verso', 'Verso da foto', 'Turma 04 — primeiro dia — 22/08/1998\n\nUma lista de nomes escrita à mão. Um deles está circulado: "Helena (17)".'); setControls(true); });
+  if (n === 2) startMG(MG_LUTO, async () => { F.q2 = 1; await readDoc('geladeira', 'Lista na geladeira', 'Na letra do Nicolau, presa com um ímã de joaninha:\n\nCOISAS DA CLARA PRA NÃO ESQUECER\n— ri de boca fechada\n— laço amarelo, sempre do lado direito\n— pede a música do carro duas vezes\n— tem medo do escuro: deixar a luz do corredor acesa\n— a pergunta: "e se eu esquecer?"'); await sayP([{ who: 'Reche', text: 'Ele não tava louco. Ele tava com saudade.' }]); setControls(true); });
+  if (n === 3) startMG(MG_IDEIA, async () => { F.q3 = 1; await readDoc('lembra', 'Projeto LEMBRA', 'Anotação do Nicolau:\n\n1. Gravar em fita tudo que eu lembro da Clara.\n2. 30 voluntários assistem às fitas todos os dias.\n3. A máquina junta as lembranças de todos.\n4. Quando todos lembrarem dela igual, ela volta.\n\nNinguém pode saber o nome dela. Nem o Nathan.'); await sayP([{ who: 'Reche', text: 'LEMBRA... É a palavra que eles repetem nas fitas.' }]); setControls(true); });
+  if (n === 4) startMG(MG_PLANO, async () => { F.q4 = 1; give('gravador'); await readDoc('verso', 'Verso da foto', 'Turma 04 — primeiro dia — 22/08/1998\n\nUma lista de nomes escrita à mão. Um deles está circulado: "Helena (17)".'); await sayP([{ who: 'Reche', text: 'O Nathan tentou parar ele.' }]); setControls(true); });
 }
 
 /* ==========================================================
@@ -1255,6 +1257,7 @@ function drawMarkers(cam, sx, sy) {
   const tg = curTargets();
   const [vw, vh] = viewSize();
   ctx.setTransform(DPR * S, 0, 0, DPR * S, (-cam[0] * S + sx) * DPR, (-cam[1] * S + sy) * DPR);
+  drawWorldMarks();
   const nearPos = G.near ? (G.near.dyn ? G.near.dyn() : [WX(G.near.x), WY(G.near.y)]) : null;
   const off = [];
   for (const [x, y] of tg) {
@@ -1360,4 +1363,17 @@ function askFull(next) {
   const d = document.documentElement, can = !!(d.requestFullscreen || d.webkitRequestFullscreen) && document.fullscreenEnabled !== false;
   if (!can || document.fullscreenElement || document.webkitFullscreenElement) return next();
   fsNext = next; $('#fsAsk').className = 'ov show';
+}
+
+/* ---------- dossiê do Churreiro ---------- */
+async function dossieAct() {
+  const body = 'Nome verdadeiro: desconhecido. Todo mundo chamava ele de Senhor Versátil.\n\nVendia churros na porta da Hex Codex desde 1994. Dava churros de graça para crianças e voluntários: "por conta da casa".\n\n13/10/1998, 03:00 — câmera da entrada: uma menina de balão amarelo pede um churros e aponta para dentro do prédio. Ele entra empurrando o carrinho, procurando o pai dela. A porta de vidro fecha.\n\nEle nunca saiu. Nenhuma câmera mostra ele lá dentro.\n\n14/10/1998 — os 31 voluntários da Turma 04 descrevem o mesmo homem de avental, com os mesmos detalhes, sem nunca terem conversado entre si. Ele virou a primeira lembrança compartilhada do prédio: o Experimento 04.\n\nDesde então, o 04 anda pelos corredores tocando um sino. Ele não sabe que morreu. Só quer vender um churros.\n\nGrampeado na última folha: um saquinho de papel de churros, vazio. Escrito à caneta: "por conta da casa".';
+  await readDoc('dossie04', 'Dossiê — Experimento 04 (o Churreiro)', body);
+  if (!F.dossie) { F.dossie = 1; give('saquinho'); }
+}
+const MARKS = [[1, 173, 143], [2, 200, 143], [3, 79, 94], [4, 144, 94], ['d', 229, 224]];
+function drawWorldMarks() {
+  if (G.map.name !== 'office') return;
+  const b = Math.sin(G.t * 5) * 1.5;
+  for (const [k, x, y] of MARKS) { if (k === 'd' ? F.dossie : F['q' + k]) continue; arrowAt(WX(x), WY(y) + b, 0.75, '#e8c46a'); }
 }

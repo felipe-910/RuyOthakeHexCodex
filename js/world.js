@@ -176,7 +176,7 @@ mapDef('office', OFFICE_ROWS, {
     // descanso: cofre de parede e quadro 1
     rect('#4a4d52', 298, 3, 12, 10); circ('#999', 304, 8, 2);
     // corredor: painel elétrico
-    picOnWall(IMG.q1, 72, 97, 15, 23); picOnWall(IMG.q2, 136, 97, 24, 22);
+    picOnWall(IMG.q3, 72, 97, 15, 23); picOnWall(IMG.q4, 130, 97, 28, 22);
     rect('#3a3f46', 18, 98, 18, 12); rect(F.power ? '#2be070' : '#c0392b', 20, 100, 3, 2);
     // recepção: logo, quadro de fotos, quadro 4
     ctx.strokeStyle = 'rgba(160,30,30,.35)'; ctx.lineWidth = 2; ctx.beginPath();
@@ -184,7 +184,7 @@ mapDef('office', OFFICE_ROWS, {
     ctx.closePath(); ctx.stroke();
     txtW('HEX CODEX', 52, 155, 7, 'rgba(190,40,40,.75)');
     for (let i = 0; i < 4; i++) { rect('#2a2118', 92 + i * 7, 147, 5, 7); rect(F.fotoOk ? '#7a7268' : '#4a4640', 93 + i * 7, 148, 3, 5); }
-    picOnWall(IMG.q4, 168, 146, 28, 22); picOnWall(IMG.q3, 202, 146, 15, 22);
+    picOnWall(IMG.q1, 166, 146, 15, 23); picOnWall(IMG.q2, 188, 146, 24, 22);
     // lanchonete: cartaz e quadro 3
     rect('#7a1e1e', 286, 146, 34, 11); txtW('CHURROS', 303, 154, 6, '#f2e6c8');
     // saída e portas de vidro
