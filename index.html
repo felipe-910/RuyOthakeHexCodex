@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Ruy Othake Project IV: Hex Codex</title>
+<meta name="claude:search" content="Jogo de terror sombrio para celular em visão de cima. O jogador controla Reche, que começa como vigia noturno na empresa Hex Codex: anda pela casa, recebe a despedida do pai, chega ao prédio e assiste a uma fita de treinamento no estilo analog horror, com voz robótica, cartaz de desaparecido e estática de VHS.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Oswald:wght@500;600;700&family=Special+Elite&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="menu" class="screen show">
+  <div class="mwrap">
+    <p class="pre">Ruy Othake Project <b>IV</b></p>
+    <h1>Hex Codex</h1>
+    <nav>
+      <button data-act="new"><span>Novo jogo</span></button>
+      <button data-act="opts"><span>Opções</span></button>
+      <button data-act="cred"><span>Créditos</span></button>
+    </nav>
+  </div>
+  <div class="foot"><span>Fita 01</span><span class="rec"><i></i>REC 23:48</span></div>
+</div>
+
+<div id="opts" class="screen panel">
+  <h2>Opções</h2>
+  <button data-act="sound">Som: <b>Ligado</b></button>
+  <button data-act="voice">Voz da fita: <b>Ligada</b></button>
+  <button data-act="vibe">Vibração: <b>Ligada</b></button>
+  <button data-act="full">Tela cheia</button>
+  <button data-act="back">Voltar</button>
+</div>
+
+<div id="cred" class="screen panel">
+  <h2>Créditos</h2>
+  <p>Ruy Othake Project IV<br><b>Hex Codex</b></p>
+  <p>Ideia, história e roteiro<br><b>felipe-910</b></p>
+  <button data-act="back">Voltar</button>
+</div>
+
+<div id="card" class="screen">
+  <p class="small" id="cardTop">Capítulo 1</p>
+  <h2 id="cardTitle">A Vaga</h2>
+</div>
+
+<div id="hud">
+  <div id="objective"></div>
+  <button id="pauseBtn" aria-label="Pausar">II</button>
+</div>
+
+<div id="controls">
+  <div id="stick"><div id="knob"></div></div>
+  <button id="bA">Examinar</button>
+</div>
+
+<div id="dialog">
+  <span id="dname"></span>
+  <p id="dtext"></p>
+  <i class="more">&#9660;</i>
+</div>
+
+<div id="shout">Ó RECHEEEEE!</div>
+
+<div id="pause" class="screen panel">
+  <h2>Pausado</h2>
+  <button data-act="resume">Continuar</button>
+  <button data-act="tomenu">Menu principal</button>
+</div>
+
+<div id="end" class="screen">
+  <p class="pre">Ruy Othake Project <b>IV</b></p>
+  <h1>Hex Codex</h1>
+  <p class="small">Noite 1 &mdash; 00:00</p>
+  <p class="cont">Continua...</p>
+  <button data-act="tomenu">Menu principal</button>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
