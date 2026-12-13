@@ -21,8 +21,10 @@
     <p class="pre">Ruy Othake Project&nbsp;<b>IV</b></p>
     <h1>Hex Codex</h1>
     <nav>
+      <button data-act="cont" id="contBtn"><span>Continuar</span></button>
       <button data-act="new"><span>Novo jogo</span></button>
       <button data-act="opts"><span>Opções</span></button>
+      <button data-act="extras"><span>Extras</span></button>
       <button data-act="cred"><span>Créditos</span></button>
     </nav>
   </div>
@@ -45,25 +47,68 @@
   <button data-act="back">Voltar</button>
 </div>
 
+<div id="extras" class="screen panel">
+  <h2>Extras</h2>
+  <p>Encontrou um código fora do jogo?</p>
+  <button data-act="code">Digitar código</button>
+  <p id="codeMsg"></p>
+  <button data-act="back">Voltar</button>
+</div>
+
 <div id="card" class="screen">
   <p class="small" id="cardTop">Capítulo 1</p>
   <h2 id="cardTitle">A Vaga</h2>
 </div>
 
 <div id="hud">
-  <div id="objective"></div>
-  <button id="pauseBtn" aria-label="Pausar">II</button>
+  <div class="hl"><div id="objective"></div><div id="clock">00:00</div></div>
+  <div class="hr"><button id="invBtn" aria-label="Itens">Itens</button><button id="pauseBtn" aria-label="Pausar">II</button></div>
 </div>
 
 <div id="controls">
   <div id="stick"><div id="knob"></div></div>
-  <button id="bA">Examinar</button>
+  <div class="acts">
+    <button id="bFoco">Foco</button>
+    <button id="bExt">Extintor</button>
+    <button id="bA">Examinar</button>
+  </div>
 </div>
+<button id="bSair">Sair do esconderijo</button>
 
 <div id="dialog">
   <span id="dname"></span>
   <p id="dtext"></p>
+  <div id="dchoices"></div>
   <i class="more">&#9660;</i>
+</div>
+
+<div id="toast"></div>
+
+<div id="doc" class="ov"><div class="card"><h3 id="docTitle"></h3><div id="docBody"></div><button id="docClose">Fechar</button></div></div>
+
+<div id="keypad" class="ov"><div class="card"><h3 id="kpTitle"></h3><div id="kpDisp"></div><div id="kpKeys"></div><button id="kpCancel">Cancelar</button></div></div>
+
+<div id="inv" class="ov"><div class="card wide">
+  <div id="invTabs"><button data-t="itens">Itens</button><button data-t="arquivos">Arquivos</button><button data-t="lembrancas">Lembranças</button></div>
+  <div id="invCond"></div><div id="invBody"></div><button id="invClose">Fechar</button>
+</div></div>
+
+<div id="box" class="ov"><div class="card wide">
+  <h3>Guarda-volumes</h3>
+  <div class="cols"><div><h4>Inventário <span id="boxCount"></span></h4><div id="boxInv"></div></div><div><h4>Guardado</h4><div id="boxBox"></div></div></div>
+  <button id="boxClose">Fechar</button>
+</div></div>
+
+<div id="lemb" class="ov"><div class="card"><h3>Lembrar</h3><p id="lembTxt"></p><div id="lembList"></div></div></div>
+
+<div id="mghud"><div id="mgHint"></div></div>
+<button id="mgBtn">Tirar</button>
+
+<div id="over" class="screen">
+  <h2>Você foi pego</h2>
+  <p class="cont">"Olha o churros... quentinho..."</p>
+  <button data-act="load">Carregar última fita</button>
+  <button data-act="tomenu">Menu principal</button>
 </div>
 
 <div id="shout">Ó RECHEEEEE!</div>
@@ -77,11 +122,15 @@
 <div id="end" class="screen">
   <p class="pre">Ruy Othake Project&nbsp;<b>IV</b></p>
   <h1>Hex Codex</h1>
-  <p class="small">Noite 1 &mdash; 00:00</p>
-  <p class="cont">Continua...</p>
+  <p class="small" id="endTitle">Fim</p>
+  <p class="cont" id="endSub"></p>
   <button data-act="tomenu">Menu principal</button>
 </div>
 
-<script src="game.js"></script>
+<script src="js/core.js"></script>
+<script src="js/world.js"></script>
+<script src="js/tapes.js"></script>
+<script src="js/minigames.js"></script>
+<script src="js/story.js"></script>
 </body>
 </html>
