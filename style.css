@@ -150,3 +150,36 @@ body:not(.portrait) #dialog{bottom:calc(env(safe-area-inset-bottom) + 28px);widt
 #menu .pre,#end .pre{font-family:'Oswald','Arial Narrow',sans-serif;font-weight:600;text-transform:uppercase;
   font-size:clamp(24px,6.6vw,44px);letter-spacing:.05em;line-height:1.05;color:#c23a35;white-space:normal;margin-bottom:4px}
 #menu .pre b,#end .pre b{font-weight:700;color:#ece5d8;margin-left:.1em}
+
+/* telas baixas (celular deitado) */
+@media (max-height:520px){
+  #menu,#opts,#cred,#pause{justify-content:center;padding-top:calc(env(safe-area-inset-top) + 12px);padding-bottom:12px}
+  #menu .pre,#end .pre{font-size:22px}
+  #menu h1,#end h1{font-size:52px;margin:2px 0 4px}
+  #menu nav{margin-top:12px}
+  #menu nav button,#opts button,#cred button,#pause button{padding:4px 0;font-size:21px}
+  #opts h2,#cred h2,#pause h2{font-size:30px;margin-bottom:6px}
+  #cred p{font-size:16px;margin-bottom:6px}
+  .foot{left:auto;right:max(20px,4vw);bottom:12px;gap:14px;font-size:15px}
+  .foot span:first-child{display:none}
+  #dialog{min-height:0;padding:10px 16px 18px;bottom:calc(env(safe-area-inset-bottom) + 10px)!important;width:min(68%,760px)!important}
+  #dname{font-size:20px;margin-bottom:2px}
+  #dtext{font-size:17px;line-height:1.4}
+  #objective{font-size:19px;padding:4px 10px}
+  #pauseBtn{width:44px;height:44px;font-size:22px}
+  #stick{width:128px!important;height:128px!important;left:18px;bottom:14px}
+  #knob{width:54px;height:54px;margin:-27px 0 0 -27px}
+  #bA{height:62px!important;font-size:18px!important;margin-bottom:12px}
+  #shout{top:30%}
+  #card h2{font-size:40px}
+  #end{gap:10px}
+  #end button{margin-top:8px}
+}
+/* celulares estreitos em pé */
+@media (max-width:380px){
+  #dtext{font-size:18px}
+  #dname{font-size:22px}
+  #objective{font-size:20px}
+}
+
+#end .small{white-space:nowrap;letter-spacing:.2em}

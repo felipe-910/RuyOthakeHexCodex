@@ -17,14 +17,14 @@ function resize() {
   cv.height = lc.height = Math.round(H * DPR);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
   portrait = H > W * 1.05;
-  S = portrait ? W / 128 : H / 150;
+  S = portrait ? W / 128 : Math.max(H / 150, W / 270);
   document.body.classList.toggle('portrait', portrait);
 }
 addEventListener('resize', resize);
 resize();
 
 const rnd = (a, b) => a + Math.random() * (b - a);
-const NT = i => NT(((i | 0) % 4) + 4);
+const NT = i => noiseTiles[(((i | 0) % 4) + 4) % 4];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -539,9 +539,10 @@ function lightsFor() {
     L.push([84, 14, 60, 0.6], [162, 26, 55, 0.95], [96, 205, 75, 0.9 * G.bulb], [96, 384, 90, 0.85 * G.tv * (G.tvOn ? 1 : 0)], [42, 266, 40, 0.4]);
     L.push([P.x, P.y - 10, 70, 0.7]);
   } else {
-    L.push([39, 318, 70, 0.9], [112, 286, 40, 0.6], [127, 205, 34, 0.6], [100, 122, 50, 0.6 * G.bulb], [88, 60, 26, 0.5]);
+    L.push([39, 318, 80, 0.9], [112, 286, 50, 0.65], [127, 205, 44, 0.65], [100, 122, 60, 0.6 * G.bulb], [88, 60, 34, 0.55],
+      [56, 236, 80, 0.45], [170, 236, 80, 0.45], [50, 50, 70, 0.45], [160, 130, 60, 0.35], [112, 176, 70, 0.4]);
     if (G.mode === 'tape' || G.mode === 'after') L.push([41, 26, 70, 0.8 * G.tv]);
-    L.push([P.x, P.y - 10, 55, 0.6]);
+    L.push([P.x, P.y - 10, 62, 0.7]);
   }
   return L;
 }
