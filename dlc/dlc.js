@@ -14,7 +14,7 @@ if (IS_TOUCH) document.body.classList.add('touch');
 /* ---------- estado ---------- */
 const G = { t: 0, mode: 'title', controls: false, dialog: false, ui: false };
 const P = { x: 10.5, y: 4.3, a: -Math.PI / 2, bob: 0, moving: false, inv: 0, f: 0 };
-const S = { posters: new Set(), paints: new Set(), started: false, deaths: 0, open: false };
+const S = { posters: new Set(), docs: new Set(), paints: new Set(), started: false, deaths: 0, open: false };
 
 /* ---------- mapa da casa (22 x 16) ---------- */
 const MAPS2 = [[
@@ -280,6 +280,17 @@ function drawPaintings(dx, dy, plx, ply, bob) {
   ctx.imageSmoothingEnabled = false;
 }
 
+/* ---------- documentos ---------- */
+const DOCS = [
+  { id: 1, f: 0, x: 11.55, y: 1.75, arrow: true, title: 'Bilhete na mesa da sala', body: 'Se você tá lendo isso, a porta da frente já trancou sozinha.\n\nEu tentei sair. Ela só abre quando você leva o que essa casa guarda:\n— os 5 cartazes de quem ele levou;\n— os 5 papéis que deixaram pra trás. Esse aqui é o primeiro.\n\nEle anda pela casa tocando um sino. Quando a música mudar, corre.\n\nE se ele chamar seu nome com a voz de alguém que você ama... não responde.\n\n— alguém que não respondeu a tempo' },
+  { id: 2, f: 0, x: 19.0, y: 13.4, title: 'Relatório de avaliação — Agentes 1 e 2', body: 'Avaliação da casa da família Versátil, feita pelo Professor.\n\nAGENTE 1: "Estrutura: 4,0. Tema bem desenvolvido, mas o corredor é repetitivo."\nAGENTE 2: "Discordo do Agente 1. Nota 2,5. Faltou referência bibliográfica no papel de parede."\n\nPROFESSOR: Corrigi as duas avaliações com os dois agentes. Estou com dor nas costas.\n\nAGENTE 1: "Detectei um sino no andar de baixo. Não consta no enunciado."\nAGENTE 2: "Detectei passos. O Agente 1 está alucinando."\n\nPROFESSOR: Pedi pros dois agentes avaliarem o barulho. Estou com dor nas costas. Vou sentar nessa cadeira de balanço um pouco.\n\nAGENTE 1: "Professor, tem alguém atrás do senhor."\nAGENTE 2: "Concordo com o Agente 1."\n\nAGENTE 1 e AGENTE 2: "Nota final: ele chegou."\n\n(A última linha foi digitada sozinha. O notebook ainda está ligado.)' },
+  { id: 3, f: 1, x: 11.3, y: 3.8, title: 'Bilhete do professor', body: 'Pro aluno que me desafiou a entrar aqui:\n\nEntrei. Tá vendo? Não tenho medo de casa abandonada. Não tenho medo de nada.\n\nVocê lembra o que eu te falei no corredor da escola? Que eu já fiquei com homem, com mulher e com japonês trans? Pois é. Quem já viveu tudo isso não vai se assustar com um vendedor de churros.\n\nEle tá me chamando lá de baixo agora. Com a voz da minha mãe. Boa tentativa.\n\n...Ele sabe a história do japonês. Como ele sabe?\n\nEle disse que quer ouvir de novo. Pessoalmente.\n\nSe eu não voltar, pode contar pra turma. Eu deixo.' },
+  { id: 4, f: 1, x: 3.0, y: 9.6, title: 'Comunicado', body: 'COMUNICADO\n\nPor motivos maiores, a aula de hoje foi cancelada.\n\nPor motivos maiores, eu entrei nesta casa às 22h.\n\nPor motivos maiores, não posso explicar por que trouxe a pauta da turma junto.\n\nPor motivos maiores, a porta fechou.\n\nPor motivos maiores, tem um homem de boné preto parado no fim do corredor faz quarenta minutos. Ele sorri. Não pisca.\n\nPor motivos maiores, ele acabou de dizer meu nome. Com a voz do diretor.\n\nPor motivos maiores, eu respondi.\n\n— A Coordenação' },
+  { id: 5, f: 0, x: 4.4, y: 2.0, title: 'Caderno do Júnior', body: 'CADERNO DO JÚNIOR — 3ª SÉRIE\n\nMinha família: meu pai vende churros, minha mãe costura, eu guardo o boné do meu pai.\n\nO meu pai voltou. A mãe diz que não é ele. Eu acho que é. Ele só esqueceu as coisas.\n\nHoje ele me chamou de Reche. Eu falei que meu nome é Júnior. Ele riu sem fazer barulho.\n\nDe noite ele fica no corredor falando o nome de todo mundo. Eu conto quantos nomes ele sabe. Já são 31.\n\nAmanhã eu vou responder quando ele chamar. Aí ele vai lembrar de mim.' },
+];
+function spriteDoc() { const c = mkCanvas(64, 64), g = c.getContext('2d'); g.fillStyle = '#3a2412'; g.fillRect(6, 30, 52, 8); g.fillRect(10, 38, 5, 26); g.fillRect(49, 38, 5, 26); g.fillStyle = '#2a1a0c'; g.fillRect(6, 36, 52, 2); g.save(); g.translate(32, 29); g.rotate(-0.12); g.fillStyle = '#efe6cc'; g.fillRect(-13, -5, 26, 7); g.fillStyle = '#8a7a60'; for (let i = 0; i < 3; i++) g.fillRect(-10, -3 + i * 2, 18 - i * 4, 1); g.restore(); return c; }
+function spriteArrow() { const c = mkCanvas(32, 32), g = c.getContext('2d'); g.fillStyle = '#000'; g.beginPath(); g.moveTo(2, 4); g.lineTo(30, 4); g.lineTo(16, 30); g.fill(); g.fillStyle = '#e8c46a'; g.beginPath(); g.moveTo(6, 6); g.lineTo(26, 6); g.lineTo(16, 25); g.fill(); return c; }
+
 /* ---------- sprites (enfeites) ---------- */
 function spriteCart() { const c = mkCanvas(64, 64), g = c.getContext('2d'); g.fillStyle = '#7a1a14'; g.fillRect(8, 22, 48, 30); for (let i = 0; i < 6; i++) { g.fillStyle = '#e8dcc0'; g.fillRect(10 + i * 8, 24, 4, 12); } g.fillStyle = '#c8a040'; g.fillRect(8, 38, 48, 3); g.fillStyle = '#111'; g.beginPath(); g.arc(18, 56, 6, 0, 7); g.arc(46, 56, 6, 0, 7); g.fill(); g.fillStyle = '#555'; g.fillRect(31, 2, 2, 20); g.fillStyle = '#8a2a20'; g.beginPath(); g.moveTo(10, 8); g.lineTo(54, 8); g.lineTo(32, 0); g.fill(); g.font = 'bold 7px monospace'; g.fillStyle = '#e8c46a'; g.textAlign = 'center'; g.fillText('CHURROS', 32, 50); return c; }
 function spritePiano() { const c = mkCanvas(64, 64), g = c.getContext('2d'); g.fillStyle = '#120c08'; g.fillRect(4, 10, 56, 44); g.fillStyle = '#241a12'; g.fillRect(6, 12, 52, 14); g.fillStyle = '#ddd'; g.fillRect(6, 30, 52, 6); g.fillStyle = '#111'; for (let i = 0; i < 12; i++) g.fillRect(9 + i * 4, 30, 2, 4); g.fillStyle = '#120c08'; g.fillRect(8, 54, 4, 10); g.fillRect(52, 54, 4, 10); g.fillStyle = '#d8d0b8'; g.fillRect(22, 14, 18, 10); return c; }
@@ -291,7 +302,7 @@ function setupSprites() {
   TEX.cart = toTex(spriteCart()); TEX.piano = toTex(spritePiano()); TEX.chair = toTex(spriteChair()); TEX.bed = toTex(spriteBed());
   TEX.enemy = IMG.inimigo ? toTex((() => { const c = mkCanvas(IMG.inimigo.width, IMG.inimigo.height); c.getContext('2d').drawImage(IMG.inimigo, 0, 0); return c; })()) : null;
   SPR.length = 0;
-  TEX.boxes = toTex(spriteBoxes());
+  TEX.boxes = toTex(spriteBoxes()); TEX.doc = toTex(spriteDoc()); TEX.arrow = toTex(spriteArrow());
   SPR.push({ x: 3.0, y: 11.6, tex: TEX.cart, h: 0.62, r: 0.35, f: 0 }, { x: 7.6, y: 1.5, tex: TEX.piano, h: 0.7, r: 0.4, f: 0 }, { x: 12.4, y: 1.8, tex: TEX.chair, h: 0.62, r: 0.3, f: 0 },
     { x: 1.6, y: 4.5, tex: TEX.bed, h: 0.55, r: 0.4, f: 0 }, { x: 19.8, y: 1.6, tex: TEX.bed, h: 0.55, r: 0.4, f: 0 }, { x: 15.6, y: 13.4, tex: TEX.chair, h: 0.62, r: 0.3, f: 0 },
     { x: 1.6, y: 3.6, tex: TEX.bed, h: 0.55, r: 0.4, f: 1 }, { x: 11.5, y: 1.7, tex: TEX.chair, h: 0.62, r: 0.3, f: 1 }, { x: 2.0, y: 11.8, tex: TEX.boxes, h: 0.55, r: 0.4, f: 1 }, { x: 19.6, y: 12.0, tex: TEX.boxes, h: 0.55, r: 0.4, f: 1 }, { x: 18.5, y: 3.5, tex: TEX.cart, h: 0.55, r: 0.35, f: 1 });
@@ -376,6 +387,7 @@ function render() {
   // sprites
   sbuf.fill(1e9);
   const list = SPR.filter(s => s.f === P.f);
+  for (const d of DOCS) if (d.f === P.f && !S.docs.has(d.id)) { list.push({ x: d.x, y: d.y, tex: TEX.doc, h: 0.5, minL: 0.32 }); if (d.arrow) list.push({ x: d.x, y: d.y, tex: TEX.arrow, h: 0.14, z: 0.62 + Math.sin(G.t * 5) * 0.04, glow: 1 }); }
   if (E.on && TEX.enemy && !E.hidden && E.f === P.f) list.push({ x: E.x, y: E.y, tex: TEX.enemy, h: 0.92, z: 0.05 + Math.sin(G.t * 9) * 0.015, enemy: 1 });
   const invDet = 1 / (plx * dy - dx * ply);
   list.forEach(s => { const rx = s.x - P.x, ry = s.y - P.y; s.d = rx * dx + ry * dy; s.cx = (rx * plx + ry * ply) / (PLANE * PLANE); });
@@ -393,7 +405,7 @@ function render() {
       for (let y = y0; y < y1; y++) {
         const ty = ((y - top) / hpx * t.h) | 0, c = t.px[ty * t.w + tx];
         if ((c >>> 24) < 140) continue;
-        const i = y * RW + x; if (s.d < sbuf[x]) sbuf[x] = s.d; let l = light(i, s.d); if (s.enemy) l = Math.max(l, 0.16) * 1.1;
+        const i = y * RW + x; if (s.d < sbuf[x]) sbuf[x] = s.d; let l = s.glow ? 1.05 : light(i, s.d); if (s.minL && l < s.minL) l = s.minL; if (s.enemy) l = Math.max(l, 0.16) * 1.1;
         buf[i] = shade(c, l, i, x, y);
       }
     }
@@ -429,6 +441,7 @@ const AU = {
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     this.ctx = new C(); this.master = this.ctx.createGain(); this.master.gain.value = 0.9; this.master.connect(this.ctx.destination);
     const nb = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noise = nb;
+    fetch('dlc/audio/moura.mp3').then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).then(b => { this.bufs.moura = b; }).catch(() => {});
     fetch('dlc/audio/jumpscare.mp3').then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).then(b => { this.bufs.jump = b; }).catch(() => {});
     // perto: elemento de mídia (arquivo longo) com volume controlado
     this.near = new Audio('dlc/audio/perto.mp3'); this.near.loop = true; this.near.crossOrigin = 'anonymous';
@@ -447,6 +460,7 @@ const AU = {
   pickup() { this.tone(520, 0.1, 0.12, 'square'); setTimeout(() => this.tone(780, 0.14, 0.1, 'square'), 90); this.burst(0.15, 'highpass', 3000, 0.15); },
   locked() { this.tone(110, 0.15, 0.2, 'square'); this.burst(0.12, 'bandpass', 900, 0.3); },
   drone() { const c = this.ctx; if (!c || this.dr) return; const g = c.createGain(); g.gain.value = 0.05; const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 220; [41, 55.2, 61.7].forEach(f => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(fl); o.start(); }); fl.connect(g).connect(this.master); this.dr = g; },
+  moura() { const c = this.ctx; if (!c || !this.bufs.moura) return; const s = c.createBufferSource(); s.buffer = this.bufs.moura; const g = c.createGain(); g.gain.value = 1.9; s.connect(g).connect(c.destination); s.start(); },
   jump() { const c = this.ctx; if (!c) return; if (this.bufs.jump) { const s = c.createBufferSource(); s.buffer = this.bufs.jump; const g = c.createGain(); g.gain.value = 1.6; s.connect(g).connect(c.destination); s.start(); } this.burst(1.6, 'lowpass', 3000, 0.9); this.tone(80, 1.2, 0.8, 'sawtooth'); },
   // música de fundo <-> música do monstro (k = 0: fundo, k = 1: monstro)
   mix(k, base = 0.5) {
@@ -566,7 +580,7 @@ function updateEnemy(dt) {
 }
 
 /* ---------- jogador ---------- */
-function blockedAt(x, y) { const r = 0.22; if (solid((x - r) | 0, (y - r) | 0) || solid((x + r) | 0, (y - r) | 0) || solid((x - r) | 0, (y + r) | 0) || solid((x + r) | 0, (y + r) | 0)) return true; return SPR.some(s => s.f === P.f && s.r && Math.hypot(s.x - x, s.y - y) < s.r + 0.18); }
+function blockedAt(x, y) { const r = 0.22; if (solid((x - r) | 0, (y - r) | 0) || solid((x + r) | 0, (y - r) | 0) || solid((x - r) | 0, (y + r) | 0) || solid((x + r) | 0, (y + r) | 0)) return true; return SPR.some(s => s.f === P.f && s.r && Math.hypot(s.x - x, s.y - y) < s.r + 0.18) || DOCS.some(d => d.f === P.f && !S.docs.has(d.id) && Math.hypot(d.x - x, d.y - y) < 0.42); }
 let stepT = 0;
 function updatePlayer(dt) {
   keyAxis();
@@ -582,6 +596,12 @@ function updatePlayer(dt) {
   if (!blockedAt(P.x + vx, P.y)) P.x += vx; if (!blockedAt(P.x, P.y + vy)) P.y += vy;
   P.bob += dt * 9 * Math.min(1, m); stepT -= dt * Math.min(1, m); if (stepT <= 0) { stepT = 0.42; AU.step(); }
   if (S.open && P.f === 0 && P.y > 15.05) win();
+}
+
+async function checkOpen() {
+  if (S.open || S.posters.size < 5 || S.docs.size < 5) return;
+  S.open = true; hudUpdate(); AU.thud();
+  await sayP([{ who: '', text: 'Lá na entrada, a porta da frente range e se abre sozinha.' }, { who: '???', text: 'Ó RECHEEE... não vai embora, não...' }]);
 }
 
 /* ---------- escada ---------- */
@@ -601,7 +621,9 @@ function updateAim() {
   const a = aimFace(); AIM = null;
   const it = INTER[a.key];
   if (it && a.d < 1.7) AIM = { ...it, key: a.key };
-  const label = !AIM ? '' : AIM.t === 'poster' ? 'Pegar cartaz' : AIM.t === 'paint' ? 'Examinar quadro' : AIM.t === 'door' ? (S.open ? 'Sair' : 'Porta') : 'Examinar';
+  let bd = 1.35;
+  for (const d of DOCS) { if (d.f !== P.f || S.docs.has(d.id)) continue; const dist = Math.hypot(d.x - P.x, d.y - P.y); if (dist > bd) continue; let da = Math.atan2(d.y - P.y, d.x - P.x) - P.a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) < 0.6 && (!AIM || dist < a.d)) { AIM = { t: 'doc', d }; bd = dist; } }
+  const label = !AIM ? '' : AIM.t === 'doc' ? 'Pegar documento' : AIM.t === 'poster' ? 'Pegar cartaz' : AIM.t === 'paint' ? 'Examinar quadro' : AIM.t === 'door' ? (S.open ? 'Sair' : 'Porta') : 'Examinar';
   const pr = $('#prompt'), ab = $('#actB');
   if (label && G.controls) { if (IS_TOUCH) { ab.textContent = label.split(' ')[0]; ab.classList.add('show'); pr.classList.remove('show'); } else { pr.textContent = '[E] ' + label; pr.classList.add('show'); } }
   else { ab.classList.remove('show'); pr.classList.remove('show'); }
@@ -609,19 +631,26 @@ function updateAim() {
 async function interact() {
   if (!AIM) return;
   const it = AIM; G.controls = false; resetStick(); $('#actB').classList.remove('show');
-  if (it.t === 'poster') {
+  if (it.t === 'doc') {
+    S.docs.add(it.d.id); AU.moura(); hudUpdate();
+    G.reading = true; setTimeout(() => { if (G.reading) AU.lullaby(true); }, 900);
+    await showDoc(`${it.d.title}  (${S.docs.size}/5)`, it.d.body);
+    G.reading = false; AU.lullaby(false);
+    await checkOpen();
+  } else if (it.t === 'poster') {
     S.posters.add(it.p.id); bakePoster(it.p); AU.pickup(); AU.burst(0.3, 'highpass', 1800, 0.25);
     hudUpdate();
     await showDoc(`Cartaz ${S.posters.size} de 5`, S.posters.size === 1 ? 'Você arranca o cartaz da parede.\n\nEm algum lugar da casa, um sino toca.' : 'Você arranca o cartaz da parede.', IMG_SRC['c' + it.p.id]);
     if (!E.on) { E.on = true; spawnEnemyFar(); AU.tone(880, 1.2, 0.12); AU.tone(1320, 1.4, 0.06); await sayP([{ who: '', text: 'Um sino. Bem baixinho. Vindo de dentro da casa.' }, { who: '???', text: 'Olha o churros...' }]); }
-    if (S.posters.size === 5) { S.open = true; hudUpdate(); AU.thud(); await sayP([{ who: '', text: 'Lá na entrada, a porta da frente range e se abre sozinha.' }, { who: '???', text: 'Ó RECHEEE... não vai embora, não...' }]); }
+    await checkOpen();
   } else if (it.t === 'giant') {
     await showDoc('O primeiro', 'Um quadro enorme, ocupando a parede inteira.\n\nNa plaquinha dourada: "O PRIMEIRO QUE RESPONDEU QUANDO ELE CHAMOU".', IMG_SRC.gigante);
   } else if (it.t === 'deco') {
     await showDoc('Retrato', it.d.text, IMG_SRC[it.d.img]);
   } else if (it.t === 'door') {
     if (S.open) { G.controls = true; return; }
-    AU.locked(); await sayP([{ who: '', text: `A porta da frente está trancada e pregada com tábuas. Faltam ${5 - S.posters.size} cartaz${5 - S.posters.size === 1 ? '' : 'es'}.` }]);
+    const fc = 5 - S.posters.size, fd = 5 - S.docs.size, parts = []; if (fc) parts.push(`${fc} cartaz${fc === 1 ? '' : 'es'}`); if (fd) parts.push(`${fd} documento${fd === 1 ? '' : 's'}`);
+    AU.locked(); await sayP([{ who: '', text: `A porta da frente está trancada e pregada com tábuas. Faltam ${parts.join(' e ')}.` }]);
   } else if (it.t === 'paint') {
     if (S.paints.has(it.p.id)) await showDoc(it.p.title, 'Você já entrou nesse quadro.', IMG_SRC[it.p.img]);
     else { await enterPainting(it.p); return; }
@@ -642,9 +671,9 @@ async function enterPainting(p) {
 
 /* ---------- HUD / fluxo ---------- */
 function hudUpdate() {
-  $('#cnt').textContent = `CARTAZES ${S.posters.size}/5`;
-  const rem = POSTERS.filter(p => !S.posters.has(p.id)), up = rem.filter(p => p.f === 1).length, down = rem.length - up;
-  $('#obj').textContent = S.open ? (P.f === 1 ? 'Desça e saia pela porta da frente!' : 'Saia pela porta da frente!') : S.posters.size === 0 ? 'Encontre os cartazes de desaparecido (a casa tem dois andares)' : (P.f === 0 && !down) ? 'Os cartazes que faltam estão lá em cima' : (P.f === 1 && !up) ? 'Os cartazes que faltam estão lá embaixo' : 'Encontre os outros cartazes';
+  $('#cnt').textContent = `CARTAZES ${S.posters.size}/5 · DOCUMENTOS ${S.docs.size}/5`;
+  const rem = POSTERS.filter(p => !S.posters.has(p.id)).concat(DOCS.filter(d => !S.docs.has(d.id))), up = rem.filter(p => p.f === 1).length, down = rem.length - up;
+  $('#obj').textContent = S.open ? (P.f === 1 ? 'Desça e saia pela porta da frente!' : 'Saia pela porta da frente!') : (S.posters.size + S.docs.size) === 0 ? 'Leia o bilhete na mesa' : (P.f === 0 && !down) ? 'O que falta está lá em cima' : (P.f === 1 && !up) ? 'O que falta está lá embaixo' : 'Encontre os cartazes e os documentos (a casa tem dois andares)';
 }
 async function jumpscare() {
   if (G.mode !== 'play') return;
@@ -653,7 +682,7 @@ async function jumpscare() {
   $('#jump').classList.add('show'); AU.jump(); if (navigator.vibrate) navigator.vibrate([300, 60, 400, 60, 300]);
   await wait(1700);
   $('#jump').classList.remove('show');
-  $('#overP').textContent = `Cartazes: ${S.posters.size}/5. Você mantém os que já pegou.`;
+  $('#overP').textContent = `Cartazes: ${S.posters.size}/5 · Documentos: ${S.docs.size}/5. Você mantém o que já pegou.`;
   $('#over').classList.add('show'); document.body.classList.remove('play');
 }
 function respawn() {
@@ -667,7 +696,7 @@ function win() {
   document.body.classList.remove('play');
   (async () => {
     const it = $('#intro'), t = $('#introT'); it.classList.add('show');
-    for (const line of ['Você sai pela porta da frente com os cinco cartazes.', 'Lá de dentro, alguém grita seu nome.\nCom a voz do seu pai.', 'Você não responde.']) { t.style.opacity = 0; await wait(500); t.textContent = line; t.style.opacity = 1; await wait(2600); }
+    for (const line of ['Você sai pela porta da frente com os cartazes e os papéis.', 'Lá de dentro, alguém grita seu nome.\nCom a voz do seu pai.', 'Você não responde.']) { t.style.opacity = 0; await wait(500); t.textContent = line; t.style.opacity = 1; await wait(2600); }
     it.classList.remove('show');
     $('#winT').textContent = 'Você saiu.';
     $('#winP').textContent = `Histórias descobertas nos quadros: ${S.paints.size}/4.` + (S.paints.size === 4 ? '\nAgora você sabe quem ele era.' : '\nOs quadros guardam o que aconteceu nesta casa.') + (S.deaths ? `\nVezes que ele te pegou: ${S.deaths}.` : '');
@@ -678,13 +707,13 @@ async function startGame() {
   $('#title').classList.remove('show');
   const it = $('#intro'), t = $('#introT'); it.classList.add('show');
   AU.init();
-  for (const line of ['2026. Rua de trás da Hex Codex.', 'A casa da família Versátil.\nAbandonada desde 2000.', 'Dizem que, de noite, alguém lá dentro\nchama as pessoas pelo nome.', 'Pegue os 5 cartazes.\nSaia pela porta da frente.\nE se ouvir seu nome… não responda.']) { t.style.opacity = 0; await wait(450); t.textContent = line; t.style.opacity = 1; await wait(line.length > 60 ? 3400 : 2400); }
+  for (const line of ['2026. Rua de trás da Hex Codex.', 'A casa da família Versátil.\nAbandonada desde 2000.', 'Dizem que, de noite, alguém lá dentro\nchama as pessoas pelo nome.', 'Pegue os 5 cartazes e os 5 documentos.\nSaia pela porta da frente.\nE se ouvir seu nome… não responda.']) { t.style.opacity = 0; await wait(450); t.textContent = line; t.style.opacity = 1; await wait(line.length > 60 ? 3400 : 2400); }
   it.classList.remove('show');
-  S.posters.clear(); S.paints.clear(); S.open = false; S.deaths = 0; E.on = false; E.hidden = false;
+  S.posters.clear(); S.docs.clear(); S.paints.clear(); S.open = false; S.deaths = 0; E.on = false; E.hidden = false;
   bakeFaces();
   setFloor(0); P.x = 10.5; P.y = 3.1; P.a = -Math.PI / 2; P.inv = 0;
   G.mode = 'play'; document.body.classList.add('play'); if (IS_TOUCH) document.body.classList.add('hint'); hudUpdate();
-  await sayP([{ who: 'Reche', text: 'Que quadro é esse...' }, { who: 'Reche', text: 'Os cartazes de desaparecido. Se eu levar eles, alguém vai lembrar dessas pessoas.' }]);
+  await sayP([{ who: 'Reche', text: 'Que quadro é esse...' }, { who: 'Reche', text: 'Tem um bilhete ali na mesa.' }]);
   G.controls = true;
   setTimeout(() => { if (!E.on && G.mode === 'play') { E.on = true; spawnEnemyFar(); AU.tone(880, 1.2, 0.1); } }, 60000);
 }
@@ -715,7 +744,7 @@ function frame(now) {
     if (G.mode === 'play') {
       if (G.controls && !G.dialog && !G.ui) updatePlayer(dt);
       if (P.inv > 0) P.inv -= dt;
-      if (!G.dialog && !G.ui) updateEnemy(dt); else if (!E.on || E.f !== P.f) AU.mix(0);
+      if (!G.dialog && !G.ui) updateEnemy(dt); else if (G.reading) AU.mix(0, 0); else if (!E.on || E.f !== P.f) AU.mix(0);
       updateAim(); render();
     } else if (G.mode === 'mini') { MINI && MINI.frame(dt); }
     else if (G.mode === 'dead' || G.mode === 'title') { /* nada */ }
