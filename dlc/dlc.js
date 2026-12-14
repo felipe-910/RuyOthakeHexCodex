@@ -275,7 +275,7 @@ function drawPaintings(dx, dy, plx, ply, bob) {
       if (u < o.u0 || u > o.u1) continue;
       const col = Math.min(RW - 1, (px / W * RW) | 0);
       if (t > zbuf[col] + 0.03 || t > sbuf[col]) continue;
-      const lh = K / t, top = RH / 2 - lh * 0.5;
+      const lh = K / t, top = RH / 2 + (P.pitch || 0) - lh * 0.5;
       const y0 = (top + o.v0 * lh) * sc + bob, h = (o.v1 - o.v0) * lh * sc;
       const su = (u - o.u0) / (o.u1 - o.u0), srcX = Math.min(sx0 + sw - 1, sx0 + su * sw);
       ctx.drawImage(o.img, srcX, sy0, 1, sh, px, y0, step, h);
@@ -349,23 +349,26 @@ function light(i, dist) { return (AMB + flashMap[i] * 1.25 * flick) / (1 + dist 
 
 function render() {
   const dx = Math.cos(P.a), dy = Math.sin(P.a), plx = -dy * PLANE, ply = dx * PLANE;
-  const hr = RH / 2 | 0;
+  const HZ = RH / 2 + (P.pitch || 0); // horizonte (olhar para cima/baixo)
   // chão e teto
   const r0x = dx - plx, r0y = dy - ply, r1x = dx + plx, r1y = dy + ply;
-  for (let y = hr + 1; y < RH; y++) {
-    const rowD = (0.5 * K) / (y - RH / 2);
+  for (let y = 0; y < RH; y++) {
+    const dyh = y + 0.5 - HZ, row = y * RW;
+    if (Math.abs(dyh) < 0.6) { for (let x = 0; x < RW; x++) buf[row + x] = 0xff000000; continue; }
+    const isFloor = dyh > 0, rowD = (0.5 * K) / Math.abs(dyh);
     const sx = rowD * (r1x - r0x) / RW, sy = rowD * (r1y - r0y) / RW;
     let fx = P.x + rowD * r0x, fy = P.y + rowD * r0y;
-    const yc = RH - 1 - y, rowF = y * RW, rowC = yc * RW;
     for (let x = 0; x < RW; x++) {
-      const cx = fx | 0, cy = fy | 0;
-      const ox = OX(cx), oy = OY(cy), rm = (P.f === 0 ? (oy >= 10 && ox <= 11 && ox >= 1 && oy <= 14 && (ox <= 7 || ox >= 9)) : (oy >= 9 && ox >= 9 && ox <= 15)) ? TEX.tileF : TEX.floor;
-      const tx = ((fx - cx) * rm.w) & (rm.w - 1), ty = ((fy - cy) * rm.h) & (rm.h - 1);
-      const tcx = ((fx - cx) * 64) & 63, tcy = ((fy - cy) * 64) & 63;
+      const cx = fx | 0, cy = fy | 0, i = row + x;
+      if (isFloor) {
+        const ox = OX(cx), oy = OY(cy), rm = (P.f === 0 ? (oy >= 10 && ox <= 11 && ox >= 1 && oy <= 14 && (ox <= 7 || ox >= 9)) : (oy >= 9 && ox >= 9 && ox <= 15)) ? TEX.tileF : TEX.floor;
+        const tx = ((fx - cx) * rm.w) & (rm.w - 1), ty = ((fy - cy) * rm.h) & (rm.h - 1);
+        buf[i] = shade(rm.px[ty * rm.w + tx], light(i, rowD), i, x, y);
+      } else {
+        const tcx = ((fx - cx) * 64) & 63, tcy = ((fy - cy) * 64) & 63;
+        buf[i] = shade(TEX.ceil.px[tcy * 64 + tcx], light(i, rowD) * 0.8, i, x, y);
+      }
       fx += sx; fy += sy;
-      const iF = rowF + x, iC = rowC + x;
-      buf[iF] = shade(rm.px[ty * rm.w + tx], light(iF, rowD), iF, x, y);
-      buf[iC] = shade(TEX.ceil.px[tcy * 64 + tcx], light(iC, rowD) * 0.8, iC, x, yc);
     }
   }
   // paredes
@@ -386,7 +389,7 @@ function render() {
     let tex = FACES[key];
     if (!tex) { const ax = face === 'W' ? mx - 1 : face === 'E' ? mx + 1 : mx, ay = face === 'N' ? my - 1 : face === 'S' ? my + 1 : my; tex = TEX['w_' + roomOf(ax, ay)]; }
     const cc = cellAt(mx, my); if (cc === 'D' && face === 'N') tex = S.open ? TEX.doorO : TEX.doorC; else if (cc === 'U') tex = TEX.up; else if (cc === 'V') tex = TEX.down;
-    const lh = K / perp, top = RH / 2 - lh * 0.5, y0 = Math.max(0, top | 0), y1 = Math.min(RH, (RH / 2 + lh * 0.5) | 0);
+    const lh = K / perp, top = HZ - lh * 0.5, y0 = Math.max(0, top | 0), y1 = Math.min(RH, (HZ + lh * 0.5) | 0);
     const tx = Math.min(tex.w - 1, (u * tex.w) | 0), sideDim = side === 1 ? 0.82 : 1;
     for (let y = y0; y < y1; y++) {
       const ty = Math.min(tex.h - 1, ((y - top) / lh * tex.h) | 0), i = y * RW + x;
@@ -405,7 +408,7 @@ function render() {
     if (s.d < 0.12) continue;
     const t = s.tex, z = s.z || 0, scrX = (s.cx / s.d + 1) / 2 * RW;
     const hpx = K * s.h / s.d, wpx = hpx * t.w / t.h;
-    const top = RH / 2 - K * (s.h + z - 0.5) / s.d, left = scrX - wpx / 2;
+    const top = HZ - K * (s.h + z - 0.5) / s.d, left = scrX - wpx / 2;
     const x0 = Math.max(0, left | 0), x1 = Math.min(RW, (left + wpx) | 0), y0 = Math.max(0, top | 0), y1 = Math.min(RH, (top + hpx) | 0);
     const jit = s.enemy ? (Math.random() - 0.5) * 1.5 : 0;
     for (let x = x0; x < x1; x++) {
@@ -523,7 +526,7 @@ let stickId = null, lookId = null, stickO = null, lastLook = null;
 const stick = $('#stick'), knob = $('#knob');
 function resetStick() { stickId = null; input.jx = input.jy = 0; stick.classList.remove('on'); knob.style.transform = ''; }
 addEventListener('pointerdown', e => {
-  if (e.target.closest('button,a,.card,#dlg')) return;
+  if (e.target.closest && e.target.closest('button,a,.card,#dlg')) return;
   AU.init();
   if (G.mode !== 'play' && G.mode !== 'mini') return;
   if (e.pointerType === 'mouse' && G.mode === 'play') { tryLock(); lookId = e.pointerId; lastLook = [e.clientX, e.clientY]; return; }
@@ -534,12 +537,13 @@ addEventListener('pointerdown', e => {
 });
 addEventListener('pointermove', e => {
   if (e.pointerId === stickId) { let dx = e.clientX - stickO[0], dy = e.clientY - stickO[1]; const m = Math.hypot(dx, dy), R = 52; if (m > R) { dx *= R / m; dy *= R / m; } input.jx = dx / R; input.jy = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`; }
-  else if (e.pointerId === lookId && G.mode === 'play' && !document.pointerLockElement) { const dx = e.clientX - lastLook[0]; lastLook = [e.clientX, e.clientY]; if (G.controls) P.a += dx * (e.pointerType === 'mouse' ? 0.006 : 0.0075); }
+  else if (e.pointerId === lookId && G.mode === 'play' && !document.pointerLockElement) { const dx = e.clientX - lastLook[0], dy = e.clientY - lastLook[1]; lastLook = [e.clientX, e.clientY]; if (G.controls) { P.a += dx * (e.pointerType === 'mouse' ? 0.006 : 0.0075); lookPitch(dy * (e.pointerType === 'mouse' ? 0.5 : 0.6)); } }
 });
 const endPtr = e => { if (e.pointerId === stickId) resetStick(); if (e.pointerId === lookId) lookId = null; };
 addEventListener('pointerup', endPtr); addEventListener('pointercancel', endPtr);
 function tryLock() { if (IS_TOUCH || document.pointerLockElement) return; try { const r = cv.requestPointerLock && cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
-addEventListener('mousemove', e => { if (document.pointerLockElement === cv && G.mode === 'play' && G.controls) P.a += e.movementX * 0.0026; });
+addEventListener('mousemove', e => { if (document.pointerLockElement === cv && G.mode === 'play' && G.controls) { P.a += e.movementX * 0.0026; lookPitch(e.movementY * 0.22); } });
+function lookPitch(d) { const lim = RH * 0.42; P.pitch = clamp((P.pitch || 0) - d * RH / 200, -lim, lim); }
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); input.keys[k] = true; AU.init();
   if (k === 'escape' && G.mode === 'play') pause(true);
@@ -599,6 +603,7 @@ function updatePlayer(dt) {
   keyAxis();
   const k = input.keys;
   if (k.arrowleft && !MINI_ON()) P.a -= 2.4 * dt; if (k.arrowright && !MINI_ON()) P.a += 2.4 * dt;
+  if (k.r || k.pageup) lookPitch(-160 * dt); if (k.f || k.pagedown) lookPitch(160 * dt);
   let mf = -(input.jy || 0) - input.ky, ms = (input.jx || 0) + ((k.d ? 1 : 0) - (k.a ? 1 : 0));
   const m = Math.hypot(mf, ms); if (m > 1) { mf /= m; ms /= m; }
   P.moving = m > 0.12;
@@ -702,7 +707,7 @@ async function jumpscare() {
 }
 function respawn() {
   $('#over').classList.remove('show'); document.body.classList.add('play');
-  setFloor(0); [P.x, P.y] = SPAWN_P; P.a = -Math.PI / 2; P.inv = 4; spawnEnemyFar(); staticAmt = 0;
+  setFloor(0); [P.x, P.y] = SPAWN_P; P.a = -Math.PI / 2; P.inv = 4; P.pitch = 0; spawnEnemyFar(); staticAmt = 0;
   G.mode = 'play'; G.controls = true; hudUpdate();
 }
 function win() {
@@ -726,7 +731,7 @@ async function startGame() {
   it.classList.remove('show');
   S.posters.clear(); S.docs.clear(); S.paints.clear(); S.open = false; S.deaths = 0; E.on = false; E.hidden = false;
   bakeFaces();
-  setFloor(0); [P.x, P.y] = SPAWN_P; P.a = -Math.PI / 2; P.inv = 0;
+  setFloor(0); [P.x, P.y] = SPAWN_P; P.a = -Math.PI / 2; P.inv = 0; P.pitch = 0;
   G.mode = 'play'; document.body.classList.add('play'); if (IS_TOUCH) document.body.classList.add('hint'); hudUpdate();
   await sayP([{ who: 'Reche', text: 'Que quadro é esse...' }, { who: 'Reche', text: 'Tem um bilhete ali na mesa.' }]);
   G.controls = true;
