@@ -337,3 +337,5 @@ body:not(.portrait) #hud .hl{max-width:calc(100% - 270px)}
 body.mg #controls .acts{display:none!important}
 #mgBtn{font-family:'VT323',monospace!important;letter-spacing:.08em;text-transform:uppercase;border-radius:6px!important;image-rendering:pixelated}
 body.portrait #mgBtn{left:auto;right:calc(env(safe-area-inset-right) + 22px);transform:none;bottom:calc(env(safe-area-inset-bottom) + 60px)}
+
+#menu .dlcB span{color:#c0392b}

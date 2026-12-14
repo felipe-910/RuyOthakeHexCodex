@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Requiem do Churro — DLC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Oswald:wght@500;600&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="dlc/dlc.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="mgc"></canvas>
+
+<div id="hud">
+  <div class="hl"><div id="obj"></div><div id="cnt"></div></div>
+  <button id="pauseB" aria-label="Pausar">II</button>
+</div>
+<div id="cross"></div>
+<div id="prompt"></div>
+<div id="stick"><div id="knob"></div></div>
+<button id="actB">Pegar</button>
+<div id="turnHint">Arraste deste lado para olhar</div>
+
+<div id="dlg"><div id="dname"></div><div id="dtext"></div><div class="more">▼</div></div>
+
+<div id="doc" class="ov"><div class="card"><h3 id="docT"></h3><img id="docI" alt=""><p id="docB"></p><button id="docX">Fechar</button></div></div>
+
+<div id="title" class="scr show">
+  <div class="tbox">
+    <div class="pre">Ruy Othake Project IV · DLC</div>
+    <h1>Requiem<br><span>do Churro</span></h1>
+    <nav>
+      <button data-a="play">Jogar</button>
+      <button data-a="how">Como jogar</button>
+      <a href="index.html">Voltar ao Hex Codex</a>
+    </nav>
+    <div class="foot">Use fones de ouvido.</div>
+  </div>
+</div>
+<div id="how" class="ov"><div class="card"><h3>Como jogar</h3><p><b>Celular:</b> joystick à esquerda para andar, arraste à direita para olhar, botão para pegar/examinar. Melhor com o celular deitado.<br><br><b>Computador:</b> WASD para andar, mouse para olhar (clique na tela), E ou Espaço para interagir, Esc para pausar.<br><br>Pegue os <b>5 cartazes</b> e saia pela porta da frente. Os quadros grandes contam o que aconteceu nesta casa.<br><br>Se ouvir alguém chamando seu nome… não responda.</p><button data-a="howX">Fechar</button></div></div>
+<div id="fsAsk" class="ov"><div class="card"><h3>Tela cheia?</h3><p>O jogo fica melhor em tela cheia.</p><button data-a="fsY">Sim, tela cheia</button><button data-a="fsN" class="alt">Não, continuar assim</button></div></div>
+<div id="intro" class="scr"><div id="introT"></div></div>
+<div id="pause" class="scr"><div class="tbox"><h2>Pausado</h2><nav><button data-a="resume">Continuar</button><a href="index.html">Sair para o Hex Codex</a></nav></div></div>
+<div id="over" class="scr"><div class="tbox"><h2>Ele te chamou<br>pelo nome.</h2><p id="overP"></p><nav><button data-a="retry">Tentar de novo</button><a href="index.html">Sair</a></nav></div></div>
+<div id="win" class="scr"><div class="tbox"><h2 id="winT">Você saiu.</h2><p id="winP"></p><nav><button data-a="again">Jogar de novo</button><a href="index.html">Voltar ao Hex Codex</a></nav></div></div>
+<div id="jump"><img src="dlc/img/inimigo.png" alt=""></div>
+<div id="flash"></div>
+<div id="vhs"></div>
+
+<script src="dlc/dlc.js"></script>
+<script src="dlc/mini.js"></script>
+</body>
+</html>

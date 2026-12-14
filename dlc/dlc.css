@@ -1,0 +1,73 @@
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;background:#000;overflow:hidden;touch-action:none;color:#ddd;font-family:'VT323',monospace}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+#mgc{display:none;z-index:5}
+body.mg #mgc{display:block}
+body.mg #view,body.mg #cross,body.mg #prompt,body.mg #actB,body.mg #hud,body.mg #turnHint{display:none!important}
+
+/* HUD */
+#hud{position:fixed;top:0;left:0;right:0;display:none;justify-content:space-between;align-items:flex-start;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 12px) 0 calc(env(safe-area-inset-left) + 12px);z-index:6;pointer-events:none}
+body.play #hud{display:flex}
+#obj{font-size:20px;color:#e8c46a;text-shadow:0 0 6px #000,0 0 2px #000;max-width:62vw;line-height:1.05}
+#cnt{font-size:24px;color:#fff;text-shadow:0 0 6px #000;margin-top:4px;letter-spacing:.06em}
+#pauseB{pointer-events:auto;width:48px;height:48px;font-family:'VT323';font-size:24px;background:rgba(0,0,0,.45);color:#ccc;border:1px solid rgba(255,255,255,.2)}
+#cross{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;background:rgba(255,255,255,.55);z-index:4;display:none}
+body.play #cross{display:block}
+#prompt{position:fixed;left:50%;top:calc(50% + 26px);transform:translateX(-50%);font-size:22px;color:#fff;text-shadow:0 0 6px #000;z-index:4;white-space:nowrap;display:none}
+#prompt.show{display:block}
+#actB{position:fixed;right:calc(env(safe-area-inset-right) + 26px);bottom:calc(env(safe-area-inset-bottom) + 34px);min-width:112px;height:72px;padding:0 18px;border-radius:10px;font-family:'VT323';font-size:26px;text-transform:uppercase;color:#111;background:#e8c46a;border:2px solid #000;z-index:7;display:none}
+#actB.show{display:block}
+#stick{position:fixed;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.05);display:none;z-index:6;pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.3)}
+#stick.on{display:block}
+#turnHint{position:fixed;right:22px;bottom:130px;font-size:19px;color:rgba(255,255,255,.55);z-index:4;display:none;text-shadow:0 0 4px #000}
+body.play.touch.hint #turnHint{display:block}
+
+/* diálogo */
+#dlg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);width:min(94vw,720px);background:rgba(5,5,5,.92);border:1px solid #5a4a3a;padding:12px 16px 14px;z-index:20;display:none}
+#dlg.show{display:block}
+#dname{font-family:'Oswald',sans-serif;font-weight:600;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:#e8c46a;margin-bottom:4px;min-height:1em}
+#dtext{font-size:24px;line-height:1.12;color:#eee;min-height:2.2em}
+#dlg .more{position:absolute;right:12px;bottom:6px;font-size:16px;color:#888;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:0}}
+
+/* overlays */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+.ov.show{display:flex}
+.card{width:min(100%,460px);max-height:92vh;overflow:auto;background:#0d0b0a;border:1px solid #4a3a2a;padding:18px;text-align:center}
+.card h3{font-family:'IM Fell English',serif;font-size:28px;color:#e8d8c0;margin-bottom:10px;font-weight:400}
+.card p{font-size:21px;line-height:1.15;color:#c8bca8;text-align:left;white-space:pre-line}
+.card img{display:none;max-width:100%;max-height:46vh;margin:0 auto 12px;border:3px solid #2a1e14}
+.card img.on{display:block}
+.card button{display:block;width:100%;margin-top:14px;padding:12px;font-family:'VT323';font-size:24px;background:#3a0e0e;color:#fff;border:1px solid #8a1d1d}
+.card button.alt{background:transparent;margin-top:8px}
+
+/* telas */
+.scr{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:25;background:radial-gradient(ellipse at center,rgba(40,8,8,.55),#000 75%)}
+.scr.show{display:flex}
+.tbox{text-align:center;padding:20px;max-width:92vw}
+.pre{font-family:'Oswald',sans-serif;font-size:14px;letter-spacing:.3em;text-transform:uppercase;color:#a08a6a;margin-bottom:14px}
+h1{font-family:'IM Fell English',serif;font-weight:400;font-size:clamp(46px,11vw,92px);line-height:.92;color:#e8dcc8;text-shadow:0 0 18px rgba(160,20,20,.6)}
+h1 span{font-style:italic;color:#c0392b;font-size:.8em}
+h2{font-family:'IM Fell English',serif;font-weight:400;font-size:clamp(34px,7vw,60px);line-height:1;color:#e8dcc8;margin-bottom:14px}
+.tbox p{font-size:22px;color:#c8bca8;margin-bottom:10px;line-height:1.15}
+nav{display:flex;flex-direction:column;gap:6px;margin-top:22px;align-items:center}
+nav button,nav a{font-family:'VT323',monospace;font-size:28px;color:#ddd;background:none;border:none;text-decoration:none;padding:6px 18px;border-left:2px solid transparent}
+nav button:hover,nav a:hover,nav button:focus{color:#fff;border-left-color:#c0392b;outline:none}
+.foot{margin-top:26px;font-size:18px;color:#7a6a5a}
+#intro{background:#000;z-index:26}
+#introT{font-size:26px;line-height:1.25;color:#d8ccb8;text-align:center;padding:24px;max-width:640px;white-space:pre-line;transition:opacity .8s}
+
+#jump{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:#000;overflow:hidden}
+#jump.show{display:flex}
+#jump img{height:130vh;width:auto;max-width:none;filter:contrast(1.6) saturate(1.4) brightness(1.15);animation:jz .09s infinite steps(2)}
+@keyframes jz{0%{transform:translate(-14px,9px) scale(1.15) rotate(-2deg)}50%{transform:translate(12px,-11px) scale(1.25) rotate(2deg)}100%{transform:translate(-6px,6px) scale(1.2)}}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:41;transition:opacity .4s}
+#vhs{position:fixed;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+body.mg #vhs{z-index:6}
+@media (max-height:520px){
+  #dtext{font-size:21px}#dlg{padding:8px 14px 10px;bottom:8px}
+  #actB{height:62px;bottom:22px}
+  .card p{font-size:19px}.card img{max-height:38vh}
+}
+.tbox p{white-space:pre-line}

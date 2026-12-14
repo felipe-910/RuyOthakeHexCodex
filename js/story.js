@@ -1137,6 +1137,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   A.init(); A.blip();
   switch (b.dataset.act) {
+    case 'dlc': location.href = 'dlc.html'; break;
     case 'new': askFull(startGame); break;
     case 'cont': askFull(loadGame); break;
     case 'fsyes': goFull(); $('#fsAsk').className = 'ov'; { const f = fsNext; fsNext = null; f && f(); } break;
