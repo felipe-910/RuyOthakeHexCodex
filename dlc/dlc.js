@@ -13,11 +13,11 @@ if (IS_TOUCH) document.body.classList.add('touch');
 
 /* ---------- estado ---------- */
 const G = { t: 0, mode: 'title', controls: false, dialog: false, ui: false };
-const P = { x: 10.5, y: 4.3, a: -Math.PI / 2, bob: 0, moving: false, inv: 0 };
+const P = { x: 10.5, y: 4.3, a: -Math.PI / 2, bob: 0, moving: false, inv: 0, f: 0 };
 const S = { posters: new Set(), paints: new Set(), started: false, deaths: 0, open: false };
 
 /* ---------- mapa da casa (22 x 16) ---------- */
-const MAP = [
+const MAPS2 = [[
   '######################',
   '#.....#.......#......#',
   '#.....#.......#......#',
@@ -25,7 +25,7 @@ const MAP = [
   '#.....#.......#......#',
   '#.....#.......#......#',
   '###.######.#######.###',
-  '#....................#',
+  'U....................#',
   '#....................#',
   '####.#####.####.###.##',
   '#.......#...#....#...#',
@@ -34,17 +34,40 @@ const MAP = [
   '#.......#...#....#...#',
   '#.......#...#....#...#',
   '##############D#######',
-];
-const MW = MAP[0].length, MH = MAP.length;
+], [
+  '######################',
+  '#.....#......#.......#',
+  '#.....#......#.......#',
+  '#.....#......#.......#',
+  '#.....#......#.......#',
+  '###.#####.######.#####',
+  'V....................#',
+  '#....................#',
+  '#####.######.#####.###',
+  '#.......#.......#....#',
+  '#.......#.......#....#',
+  '#.......#.......#....#',
+  '#.......#.......#....#',
+  '######################',
+]];
+let MAP = MAPS2[0], MW = MAP[0].length, MH = MAP.length;
+function setFloor(f) { P.f = f; MAP = MAPS2[f]; MW = MAP[0].length; MH = MAP.length; }
 const cellAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? '#' : MAP[y][x];
-const solid = (x, y) => { const c = cellAt(x, y); return c === '#' || (c === 'D' && !S.open); };
+const solid = (x, y) => { const c = cellAt(x, y); return c === '#' || c === 'U' || c === 'V' || (c === 'D' && !S.open); };
+const isStairs = (x, y) => { const c = cellAt(x, y); return c === 'U' || c === 'V'; };
 function roomOf(x, y) {
+  if (P.f === 1) {
+    if (y >= 1 && y <= 4) return x <= 5 ? 'hosp' : x <= 12 ? 'cost' : 'brinq';
+    if (y >= 6 && y <= 7) return 'corr2';
+    if (y >= 9) return x <= 7 ? 'sotao' : x <= 15 ? 'ban2' : 'dep';
+    return 'corr2';
+  }
   if (y >= 1 && y <= 5) return x <= 5 ? 'junior' : x <= 13 ? 'sala' : 'pais';
   if (y >= 7 && y <= 8) return 'corr';
   if (y >= 10 && y <= 14) return x <= 7 ? 'coz' : x <= 11 ? 'ban' : x <= 16 ? 'hall' : 'esc';
   return 'hall';
 }
-const ROOM_NAME = { junior: 'quarto do Júnior', sala: 'sala', pais: 'quarto do casal', corr: 'corredor', coz: 'cozinha', ban: 'banheiro', hall: 'entrada', esc: 'escritório' };
+const ROOM_NAME = { junior: 'quarto do Júnior', sala: 'sala', pais: 'quarto do casal', corr: 'corredor', coz: 'cozinha', ban: 'banheiro', hall: 'entrada', esc: 'escritório', hosp: 'quarto de hóspedes', cost: 'sala de costura', brinq: 'quarto de brinquedos', corr2: 'corredor de cima', sotao: 'sótão', ban2: 'banheiro de cima', dep: 'depósito' };
 
 /* ---------- texturas ---------- */
 const TEX = {};
@@ -117,6 +140,16 @@ function doorTex(open) {
   noiseFill(g, 128, 128, 400, '#000', 0.2);
   return c;
 }
+function stairsTex(up) {
+  const c = mkCanvas(128, 128), g = c.getContext('2d');
+  g.drawImage(woodPanel(), 0, 0); g.fillStyle = '#0a0705'; g.fillRect(14, 6, 100, 122);
+  for (let i = 0; i < 9; i++) { const y = up ? 120 - i * 12 : 30 + i * 11, w = up ? 96 - i * 7 : 40 + i * 7, v = up ? 120 - i * 9 : 40 + i * 8;
+    g.fillStyle = `rgb(${v},${v * 0.62 | 0},${v * 0.36 | 0})`; g.fillRect(64 - w / 2, y, w, up ? 8 : 7); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(64 - w / 2, y, w, 2); }
+  g.fillStyle = '#3a2412'; g.fillRect(14, 6, 6, 122); g.fillRect(108, 6, 6, 122);
+  g.fillStyle = '#e8c46a'; g.font = 'bold 13px monospace'; g.textAlign = 'center'; g.fillText(up ? 'SOBE' : 'DESCE', 64, up ? 20 : 120);
+  noiseFill(g, 128, 128, 300, '#000', 0.2);
+  return c;
+}
 // cola uma imagem (quadro ou cartaz) numa parede
 function decal(base, img, rect, opt = {}) {
   const c = mkCanvas(opt.w || base.width, opt.h || base.height), g = c.getContext('2d');
@@ -149,31 +182,34 @@ const FACES = {};      // chave -> textura
 const INTER = {};      // chave -> interação
 const BASE = {};
 const POSTERS = [
-  { id: 1, key: '3,0,S', room: 'junior' }, { id: 2, key: '21,3,W', room: 'pais' }, { id: 3, key: '0,12,E', room: 'coz' },
-  { id: 4, key: '19,15,N', room: 'esc' }, { id: 5, key: '12,11,W', room: 'ban' },
+  { id: 1, key: '0:3,0,S', room: 'junior', f: 0 }, { id: 2, key: '1:3,0,S', room: 'hosp', f: 1 }, { id: 3, key: '0:0,12,E', room: 'coz', f: 0 },
+  { id: 4, key: '1:21,10,W', room: 'dep', f: 1 }, { id: 5, key: '0:12,11,W', room: 'ban', f: 0 },
 ];
 const PAINTS = [
-  { id: 'A', key: '6,3,E', img: 'pa', room: 'sala', title: 'A família' },
-  { id: 'B', key: '14,3,W', img: 'pb', room: 'sala', title: 'A noite em que ele não voltou' },
-  { id: 'C', key: '13,6,S', img: 'pc', room: 'corr', title: 'A volta' },
-  { id: 'D', key: '12,13,E', img: 'pd', room: 'hall', title: 'O réquiem' },
+  { id: 'A', key: '0:6,3,E', img: 'pa', room: 'sala', title: 'A família' },
+  { id: 'B', key: '0:14,3,W', img: 'pb', room: 'sala', title: 'A noite em que ele não voltou' },
+  { id: 'C', key: '0:13,6,S', img: 'pc', room: 'corr', title: 'A volta' },
+  { id: 'D', key: '0:12,13,E', img: 'pd', room: 'hall', title: 'O réquiem' },
 ];
 const DECOS = [
-  { key: '6,2,W', img: 'd1', room: 'junior', text: 'Um retrato antigo. Alguém escreveu atrás, a lápis: "o moço do prédio, 1998".' },
-  { key: '17,0,S', img: 'd2', room: 'pais', text: 'Um retrato. Os olhos foram riscados com caneta, com muita força.' },
-  { key: '21,12,W', img: 'd3', room: 'esc', text: 'Um retrato torto na parede. Embaixo, um bilhete: "ele chamou esse também".' },
+  { key: '0:6,2,W', img: 'd1', room: 'junior', text: 'Um retrato antigo. Alguém escreveu atrás, a lápis: "o moço do prédio, 1998".' },
+  { key: '1:9,0,S', img: 'd2', room: 'cost', text: 'Um retrato. Os olhos foram riscados com caneta, com muita força.' },
+  { key: '1:0,10,E', img: 'd3', room: 'sotao', text: 'Um retrato torto na parede do sótão. Embaixo, um bilhete: "ele chamou esse também".' },
+  { key: '1:17,0,S', img: 'pa', room: 'brinq', text: 'Uma foto do Senhor Versátil, sorrindo. Alguém desenhou um boné preto por cima, com giz de cera.' },
 ];
 function bakeFaces() {
   BASE.junior = wallpaper('#5a6a7a', '#4a5a6a', '#7a8aa0'); BASE.sala = wallpaper('#4a5a3a', '#3e4e30', '#8a8a4a');
   BASE.pais = wallpaper('#6a3a3a', '#5a2e2e', '#a06a5a'); BASE.corr = woodPanel(); BASE.coz = tiles('#b8b8a8', '#9a9a8a', 16);
   BASE.ban = tiles('#c8d0d0', '#b0baba', 21); BASE.hall = woodPanel(); BASE.esc = brick();
+  BASE.hosp = wallpaper('#7a6a4a', '#6a5a3c', '#a89a6a'); BASE.cost = wallpaper('#5a3a5a', '#4a2e4a', '#9a7a9a'); BASE.brinq = wallpaper('#6a8a9a', '#5a7a8a', '#e8c46a');
+  BASE.corr2 = woodPanel(); BASE.sotao = woodPanel(); BASE.ban2 = tiles('#a8b0a0', '#98a090', 16); BASE.dep = brick();
   for (const k in BASE) TEX['w_' + k] = toTex(BASE[k]);
   TEX.floor = toTex(floorWood()); TEX.tileF = toTex(tiles('#5a5a50', '#4a4a42', 16)); TEX.ceil = toTex(ceiling());
-  TEX.doorC = toTex(doorTex(false)); TEX.doorO = toTex(doorTex(true));
+  TEX.doorC = toTex(doorTex(false)); TEX.doorO = toTex(doorTex(true)); TEX.up = toTex(stairsTex(true)); TEX.down = toTex(stairsTex(false));
   // quadro gigante (3 células)
   const gi = IMG.gigante;
   for (let i = 0; i < 3; i++) {
-    const key = `${9 + i},0,S`, opt = { w: 256, h: 256, src: gi ? [i * 256, 0, 256, 256] : null, frameCol: '#2a1a0c' };
+    const key = `0:${9 + i},0,S`, opt = { w: 256, h: 256, src: gi ? [i * 256, 0, 256, 256] : null, frameCol: '#2a1a0c' };
     const c = decal(BASE.sala, gi, [i === 0 ? 24 : 0, 30, i === 1 ? 256 : 232, 196], opt);
     const g = c.getContext('2d'); g.fillStyle = '#2a1a0c';
     g.fillRect(0, 22, 256, 8); g.fillRect(0, 226, 256, 8); if (i === 0) g.fillRect(16, 22, 8, 212); if (i === 2) g.fillRect(232, 22, 8, 212);
@@ -183,7 +219,8 @@ function bakeFaces() {
   POSTERS.forEach(p => bakePoster(p));
   PAINTS.forEach(p => { FACES[p.key] = toTex(decal(BASE[p.room], IMG[p.img], [30, 20, 68, 78], { fit: 1, frame: 7, frameCol: '#6a4a1a', old: 1 })); INTER[p.key] = { t: 'paint', p }; });
   DECOS.forEach(d => { FACES[d.key] = toTex(decal(BASE[d.room], IMG[d.img], [40, 26, 48, 56], { fit: 1, frame: 5, frameCol: '#2a1a10', old: 1 })); INTER[d.key] = { t: 'deco', d }; });
-  FACES['14,15,N'] = TEX.doorC; INTER['14,15,N'] = { t: 'door' };
+  FACES['0:14,15,N'] = TEX.doorC; INTER['0:14,15,N'] = { t: 'door' };
+  buildOverlays();
 }
 function bakePoster(p) {
   const got = S.posters.has(p.id), img = IMG['c' + p.id];
@@ -191,23 +228,78 @@ function bakePoster(p) {
   if (got) delete INTER[p.key]; else INTER[p.key] = { t: 'poster', p };
 }
 
+/* ---------- quadros em alta resolução ---------- */
+const OVER = [];
+function coverSrc(img, ru, rv) { const iw = img.naturalWidth, ih = img.naturalHeight, a = ru / rv; if (iw / ih > a) { const sw = ih * a; return [(iw - sw) / 2, 0, sw, ih]; } const sh = iw / a; return [0, (ih - sh) / 2, iw, sh]; }
+function addOver(key, span, u0, u1, v0, v1, img, cover) {
+  if (!img) return;
+  const [f, rest] = key.split(':'), [cx, cy, face] = rest.split(','); const x = +cx, y = +cy;
+  const src = cover ? coverSrc(img, (u1 - u0) * span, v1 - v0) : [0, 0, img.naturalWidth, img.naturalHeight];
+  OVER.push({ f: +f, x, y, face, span, u0, u1, v0, v1, img, src });
+}
+function buildOverlays() {
+  OVER.length = 0;
+  addOver('0:9,0,S', 3, 24 / 768, 744 / 768, 30 / 256, 226 / 256, IMG.gigante, false);
+  PAINTS.forEach(p => addOver(p.key, 1, 30 / 128, 98 / 128, 20 / 128, 98 / 128, IMG[p.img], true));
+  DECOS.forEach(d => addOver(d.key, 1, 40 / 128, 88 / 128, 26 / 128, 82 / 128, IMG[d.img], true));
+}
+const darkCache = []; for (let i = 0; i <= 40; i++) darkCache.push(`rgba(0,0,0,${(i / 40).toFixed(3)})`);
+function drawPaintings(dx, dy, plx, ply, bob) {
+  const W = cv.width, sc = cv.height / RH, step = DPR >= 1.5 ? 2 : 1;
+  ctx.imageSmoothingEnabled = true;
+  for (const o of OVER) {
+    if (o.f !== P.f) continue;
+    let plane, alongX, side;
+    if (o.face === 'S') { plane = o.y + 1; alongX = true; side = P.y > plane; }
+    else if (o.face === 'N') { plane = o.y; alongX = true; side = P.y < plane; }
+    else if (o.face === 'W') { plane = o.x; alongX = false; side = P.x < plane; }
+    else { plane = o.x + 1; alongX = false; side = P.x > plane; }
+    if (!side) continue;
+    const cxw = alongX ? o.x + o.span / 2 : plane, cyw = alongX ? plane : o.y + 0.5;
+    if (Math.hypot(cxw - P.x, cyw - P.y) > 11) continue;
+    const [sx0, sy0, sw, sh] = o.src;
+    for (let px = 0; px < W; px += step) {
+      const camX = 2 * px / W - 1, rx = dx + plx * camX, ry = dy + ply * camX;
+      const t = alongX ? (plane - P.y) / ry : (plane - P.x) / rx;
+      if (!(t > 0.05)) continue;
+      const hit = alongX ? P.x + t * rx : P.y + t * ry;
+      let u;
+      if (o.face === 'S') u = (hit - o.x) / o.span; else if (o.face === 'N') u = (o.x + o.span - hit) / o.span; else if (o.face === 'W') u = hit - o.y; else u = o.y + 1 - hit;
+      if (u < o.u0 || u > o.u1) continue;
+      const col = Math.min(RW - 1, (px / W * RW) | 0);
+      if (t > zbuf[col] + 0.03 || t > sbuf[col]) continue;
+      const lh = K / t, top = RH / 2 - lh * 0.5;
+      const y0 = (top + o.v0 * lh) * sc + bob, h = (o.v1 - o.v0) * lh * sc;
+      const su = (u - o.u0) / (o.u1 - o.u0), srcX = Math.min(sx0 + sw - 1, sx0 + su * sw);
+      ctx.drawImage(o.img, srcX, sy0, 1, sh, px, y0, step, h);
+      const midRow = clamp(((y0 + h / 2 - bob) / sc) | 0, 0, RH - 1);
+      const l = Math.min(1, (AMB + flashMap[midRow * RW + col] * 1.25 * flick) / (1 + t * t * 0.16));
+      const k = Math.round((1 - l) * 40); if (k > 0) { ctx.fillStyle = darkCache[k]; ctx.fillRect(px, y0, step, h); }
+    }
+  }
+  ctx.imageSmoothingEnabled = false;
+}
+
 /* ---------- sprites (enfeites) ---------- */
 function spriteCart() { const c = mkCanvas(64, 64), g = c.getContext('2d'); g.fillStyle = '#7a1a14'; g.fillRect(8, 22, 48, 30); for (let i = 0; i < 6; i++) { g.fillStyle = '#e8dcc0'; g.fillRect(10 + i * 8, 24, 4, 12); } g.fillStyle = '#c8a040'; g.fillRect(8, 38, 48, 3); g.fillStyle = '#111'; g.beginPath(); g.arc(18, 56, 6, 0, 7); g.arc(46, 56, 6, 0, 7); g.fill(); g.fillStyle = '#555'; g.fillRect(31, 2, 2, 20); g.fillStyle = '#8a2a20'; g.beginPath(); g.moveTo(10, 8); g.lineTo(54, 8); g.lineTo(32, 0); g.fill(); g.font = 'bold 7px monospace'; g.fillStyle = '#e8c46a'; g.textAlign = 'center'; g.fillText('CHURROS', 32, 50); return c; }
 function spritePiano() { const c = mkCanvas(64, 64), g = c.getContext('2d'); g.fillStyle = '#120c08'; g.fillRect(4, 10, 56, 44); g.fillStyle = '#241a12'; g.fillRect(6, 12, 52, 14); g.fillStyle = '#ddd'; g.fillRect(6, 30, 52, 6); g.fillStyle = '#111'; for (let i = 0; i < 12; i++) g.fillRect(9 + i * 4, 30, 2, 4); g.fillStyle = '#120c08'; g.fillRect(8, 54, 4, 10); g.fillRect(52, 54, 4, 10); g.fillStyle = '#d8d0b8'; g.fillRect(22, 14, 18, 10); return c; }
 function spriteChair() { const c = mkCanvas(64, 64), g = c.getContext('2d'); g.strokeStyle = '#3a2412'; g.lineWidth = 4; g.beginPath(); g.moveTo(16, 6); g.lineTo(18, 40); g.lineTo(46, 40); g.lineTo(44, 6); g.moveTo(18, 40); g.lineTo(14, 60); g.moveTo(46, 40); g.lineTo(50, 60); g.moveTo(10, 58); g.quadraticCurveTo(32, 66, 54, 58); g.stroke(); for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(20 + i * 8, 8); g.lineTo(21 + i * 8, 38); g.stroke(); } return c; }
 function spriteBed() { const c = mkCanvas(64, 64), g = c.getContext('2d'); g.fillStyle = '#3a2412'; g.fillRect(2, 20, 6, 44); g.fillRect(56, 34, 6, 30); g.fillStyle = '#8a8a9a'; g.fillRect(4, 38, 56, 16); g.fillStyle = '#c8c8d0'; g.fillRect(8, 34, 16, 8); g.fillStyle = '#3a4a7a'; g.fillRect(24, 36, 36, 18); return c; }
+function spriteBoxes() { const c = mkCanvas(64, 64), g = c.getContext('2d'); [[4, 30, 30, 34, '#8a6a3a'], [30, 22, 30, 42, '#7a5a30'], [14, 6, 28, 24, '#9a7a4a']].forEach(([x, y, w, h, col]) => { g.fillStyle = col; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x, y, w, 3); g.fillStyle = '#c8b080'; g.fillRect(x + w / 2 - 2, y, 4, h); }); return c; }
 const SPR = [];
 function setupSprites() {
   TEX.cart = toTex(spriteCart()); TEX.piano = toTex(spritePiano()); TEX.chair = toTex(spriteChair()); TEX.bed = toTex(spriteBed());
   TEX.enemy = IMG.inimigo ? toTex((() => { const c = mkCanvas(IMG.inimigo.width, IMG.inimigo.height); c.getContext('2d').drawImage(IMG.inimigo, 0, 0); return c; })()) : null;
   SPR.length = 0;
-  SPR.push({ x: 3.0, y: 11.6, tex: TEX.cart, h: 0.62, r: 0.35 }, { x: 7.6, y: 1.5, tex: TEX.piano, h: 0.7, r: 0.4 }, { x: 12.4, y: 1.8, tex: TEX.chair, h: 0.62, r: 0.3 },
-    { x: 1.6, y: 4.5, tex: TEX.bed, h: 0.55, r: 0.4 }, { x: 19.8, y: 1.6, tex: TEX.bed, h: 0.55, r: 0.4 }, { x: 15.6, y: 13.4, tex: TEX.chair, h: 0.62, r: 0.3 });
+  TEX.boxes = toTex(spriteBoxes());
+  SPR.push({ x: 3.0, y: 11.6, tex: TEX.cart, h: 0.62, r: 0.35, f: 0 }, { x: 7.6, y: 1.5, tex: TEX.piano, h: 0.7, r: 0.4, f: 0 }, { x: 12.4, y: 1.8, tex: TEX.chair, h: 0.62, r: 0.3, f: 0 },
+    { x: 1.6, y: 4.5, tex: TEX.bed, h: 0.55, r: 0.4, f: 0 }, { x: 19.8, y: 1.6, tex: TEX.bed, h: 0.55, r: 0.4, f: 0 }, { x: 15.6, y: 13.4, tex: TEX.chair, h: 0.62, r: 0.3, f: 0 },
+    { x: 1.6, y: 3.6, tex: TEX.bed, h: 0.55, r: 0.4, f: 1 }, { x: 11.5, y: 1.7, tex: TEX.chair, h: 0.62, r: 0.3, f: 1 }, { x: 2.0, y: 11.8, tex: TEX.boxes, h: 0.55, r: 0.4, f: 1 }, { x: 19.6, y: 12.0, tex: TEX.boxes, h: 0.55, r: 0.4, f: 1 }, { x: 18.5, y: 3.5, tex: TEX.cart, h: 0.55, r: 0.35, f: 1 });
 }
 
 /* ---------- renderizador ---------- */
 const cv = $('#view'), ctx = cv.getContext('2d');
-let RW = 320, RH = 200, off, octx, idata, buf, zbuf, flashMap, K = 1, PLANE = 0.66;
+let RW = 320, RH = 200, off, octx, idata, buf, zbuf, sbuf, flashMap, K = 1, PLANE = 0.66;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v - 7.5) * 1.6);
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -216,7 +308,7 @@ function resize() {
   if (asp >= 1) { RH = 200; RW = Math.round(RH * asp); const vf = 62 * Math.PI / 180; K = (RH / 2) / Math.tan(vf / 2); PLANE = Math.tan(vf / 2) * asp; }
   else { RW = 150; RH = Math.round(RW / asp); const hf = 68 * Math.PI / 180; PLANE = Math.tan(hf / 2); K = (RW / 2) / PLANE; }
   RW = clamp(RW, 100, 440); RH = clamp(RH, 120, 340);
-  off = mkCanvas(RW, RH); octx = off.getContext('2d'); idata = octx.createImageData(RW, RH); buf = new Uint32Array(idata.data.buffer); zbuf = new Float32Array(RW);
+  off = mkCanvas(RW, RH); octx = off.getContext('2d'); idata = octx.createImageData(RW, RH); buf = new Uint32Array(idata.data.buffer); zbuf = new Float32Array(RW); sbuf = new Float32Array(RW);
   flashMap = new Float32Array(RW * RH);
   const cx = RW / 2, cy = RH / 2, R = Math.min(RW, RH) * 0.62;
   for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) { const d = Math.hypot(x - cx, (y - cy) * 1.1) / R; flashMap[y * RW + x] = d < 1 ? (1 - d * d) * (d < 0.35 ? 1.15 : 1) : 0; }
@@ -247,7 +339,7 @@ function render() {
     const yc = RH - 1 - y, rowF = y * RW, rowC = yc * RW;
     for (let x = 0; x < RW; x++) {
       const cx = fx | 0, cy = fy | 0;
-      const rm = (cy >= 10 && cx <= 11 && cx >= 1 && cy <= 14 && (cx <= 7 || cx >= 9)) ? TEX.tileF : TEX.floor;
+      const rm = (P.f === 0 ? (cy >= 10 && cx <= 11 && cx >= 1 && cy <= 14 && (cx <= 7 || cx >= 9)) : (cy >= 9 && cx >= 9 && cx <= 15)) ? TEX.tileF : TEX.floor;
       const tx = ((fx - cx) * rm.w) & (rm.w - 1), ty = ((fy - cy) * rm.h) & (rm.h - 1);
       const tcx = ((fx - cx) * 64) & 63, tcy = ((fy - cy) * 64) & 63;
       fx += sx; fy += sy;
@@ -270,10 +362,10 @@ function render() {
     let u, face;
     if (side === 0) { const wy = P.y + perp * rdy, f = wy - Math.floor(wy); if (stx > 0) { face = 'W'; u = f; } else { face = 'E'; u = 1 - f; } }
     else { const wx = P.x + perp * rdx, f = wx - Math.floor(wx); if (sty > 0) { face = 'N'; u = 1 - f; } else { face = 'S'; u = f; } }
-    const key = mx + ',' + my + ',' + face;
+    const key = P.f + ':' + mx + ',' + my + ',' + face;
     let tex = FACES[key];
     if (!tex) { const ax = face === 'W' ? mx - 1 : face === 'E' ? mx + 1 : mx, ay = face === 'N' ? my - 1 : face === 'S' ? my + 1 : my; tex = TEX['w_' + roomOf(ax, ay)]; }
-    if (cellAt(mx, my) === 'D' && face === 'N') tex = S.open ? TEX.doorO : TEX.doorC;
+    const cc = cellAt(mx, my); if (cc === 'D' && face === 'N') tex = S.open ? TEX.doorO : TEX.doorC; else if (cc === 'U') tex = TEX.up; else if (cc === 'V') tex = TEX.down;
     const lh = K / perp, top = RH / 2 - lh * 0.5, y0 = Math.max(0, top | 0), y1 = Math.min(RH, (RH / 2 + lh * 0.5) | 0);
     const tx = Math.min(tex.w - 1, (u * tex.w) | 0), sideDim = side === 1 ? 0.82 : 1;
     for (let y = y0; y < y1; y++) {
@@ -282,8 +374,9 @@ function render() {
     }
   }
   // sprites
-  const list = SPR.map(s => s);
-  if (E.on && TEX.enemy && !E.hidden) list.push({ x: E.x, y: E.y, tex: TEX.enemy, h: 0.92, z: 0.05 + Math.sin(G.t * 9) * 0.015, enemy: 1 });
+  sbuf.fill(1e9);
+  const list = SPR.filter(s => s.f === P.f);
+  if (E.on && TEX.enemy && !E.hidden && E.f === P.f) list.push({ x: E.x, y: E.y, tex: TEX.enemy, h: 0.92, z: 0.05 + Math.sin(G.t * 9) * 0.015, enemy: 1 });
   const invDet = 1 / (plx * dy - dx * ply);
   list.forEach(s => { const rx = s.x - P.x, ry = s.y - P.y; s.d = rx * dx + ry * dy; s.cx = (rx * plx + ry * ply) / (PLANE * PLANE); });
   list.sort((a, b) => b.d - a.d);
@@ -300,7 +393,7 @@ function render() {
       for (let y = y0; y < y1; y++) {
         const ty = ((y - top) / hpx * t.h) | 0, c = t.px[ty * t.w + tx];
         if ((c >>> 24) < 140) continue;
-        const i = y * RW + x; let l = light(i, s.d); if (s.enemy) l = Math.max(l, 0.16) * 1.1;
+        const i = y * RW + x; if (s.d < sbuf[x]) sbuf[x] = s.d; let l = light(i, s.d); if (s.enemy) l = Math.max(l, 0.16) * 1.1;
         buf[i] = shade(c, l, i, x, y);
       }
     }
@@ -312,6 +405,7 @@ function render() {
   const bob = Math.sin(P.bob) * 1.6 * cv.height / RH;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.drawImage(off, 0, bob, cv.width, cv.height);
+  drawPaintings(dx, dy, plx, ply, bob);
   if (staticAmt > 0.3) { ctx.fillStyle = `rgba(120,0,0,${(staticAmt - 0.3) * 0.25})`; ctx.fillRect(0, 0, cv.width, cv.height); }
   return { key: null };
 }
@@ -324,7 +418,7 @@ function aimFace() {
   for (let n = 0; n < 8; n++) { if (sdx < sdy) { sdx += ddx; mx += stx; side = 0; } else { sdy += ddy; my += sty; side = 1; } if (solid(mx, my)) break; }
   const perp = side === 0 ? sdx - ddx : sdy - ddy;
   const face = side === 0 ? (stx > 0 ? 'W' : 'E') : (sty > 0 ? 'N' : 'S');
-  return { key: mx + ',' + my + ',' + face, d: perp };
+  return { key: P.f + ':' + mx + ',' + my + ',' + face, d: perp };
 }
 
 /* ---------- áudio ---------- */
@@ -339,6 +433,8 @@ const AU = {
     // perto: elemento de mídia (arquivo longo) com volume controlado
     this.near = new Audio('dlc/audio/perto.mp3'); this.near.loop = true; this.near.crossOrigin = 'anonymous';
     try { const src = this.ctx.createMediaElementSource(this.near); this.nearG = this.ctx.createGain(); this.nearG.gain.value = 0; src.connect(this.nearG).connect(this.master); } catch (e) { this.nearG = null; }
+    this.bg = new Audio('dlc/audio/fundo.mp3'); this.bg.loop = true;
+    try { const src = this.ctx.createMediaElementSource(this.bg); this.bgG = this.ctx.createGain(); this.bgG.gain.value = 0; src.connect(this.bgG).connect(this.master); } catch (e) { this.bgG = null; }
     this.lull = new Audio('audio/ninar.mp3'); this.lull.loop = true;
     try { const src = this.ctx.createMediaElementSource(this.lull); this.lullG = this.ctx.createGain(); this.lullG.gain.value = 0; src.connect(this.lullG).connect(this.master); } catch (e) { this.lullG = null; }
     this.drone();
@@ -352,6 +448,15 @@ const AU = {
   locked() { this.tone(110, 0.15, 0.2, 'square'); this.burst(0.12, 'bandpass', 900, 0.3); },
   drone() { const c = this.ctx; if (!c || this.dr) return; const g = c.createGain(); g.gain.value = 0.05; const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 220; [41, 55.2, 61.7].forEach(f => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(fl); o.start(); }); fl.connect(g).connect(this.master); this.dr = g; },
   jump() { const c = this.ctx; if (!c) return; if (this.bufs.jump) { const s = c.createBufferSource(); s.buffer = this.bufs.jump; const g = c.createGain(); g.gain.value = 1.6; s.connect(g).connect(c.destination); s.start(); } this.burst(1.6, 'lowpass', 3000, 0.9); this.tone(80, 1.2, 0.8, 'sawtooth'); },
+  // música de fundo <-> música do monstro (k = 0: fundo, k = 1: monstro)
+  mix(k, base = 0.5) {
+    if (!this.ctx) return; const t = this.ctx.currentTime;
+    const nv = k * 1.05, bv = (1 - k) * base;
+    if (this.nearG) this.nearG.gain.setTargetAtTime(nv, t, 0.35); else this.near.volume = clamp(nv, 0, 1);
+    if (this.bgG) this.bgG.gain.setTargetAtTime(bv, t, 0.5); else if (this.bg) this.bg.volume = clamp(bv, 0, 1);
+    if (nv > 0.01 && this.near.paused) this.near.play().catch(() => {});
+    if (bv > 0.01 && this.bg && this.bg.paused) this.bg.play().catch(() => {});
+  },
   setNear(v) { if (!this.ctx) return; if (this.nearG) { this.nearG.gain.setTargetAtTime(v, this.ctx.currentTime, 0.25); } else this.near.volume = clamp(v, 0, 1); if (v > 0.01 && this.near.paused) this.near.play().catch(() => {}); },
   lullaby(on) { if (!this.lull) return; if (on) { this.lull.currentTime = 0; this.lull.play().catch(() => {}); if (this.lullG) this.lullG.gain.setTargetAtTime(0.5, this.ctx.currentTime, 0.4); } else if (this.lullG) { this.lullG.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4); setTimeout(() => this.lull.pause(), 1500); } else this.lull.pause(); },
 };
@@ -424,8 +529,9 @@ function pause(on) {
 }
 
 /* ---------- inimigo ---------- */
-const E = { on: false, x: 19.5, y: 12.5, path: [], pt: 0, hidden: false, spd: 1.5 };
-const SPAWNS = [[19.5, 12.5], [3, 3], [18, 3], [4, 12], [10.5, 12], [2, 8]];
+const E = { on: false, x: 19.5, y: 12.5, path: [], pt: 0, hidden: false, spd: 1.5, f: 0, chaseT: 0 };
+const SPAWNS = [[[19.5, 12.5], [3, 3], [18, 3], [4, 12], [10.5, 12], [2, 8]], [[3, 2.5], [10, 2.5], [17, 2.5], [4, 11], [12, 11], [19, 11]]];
+const ARRIVE = [[1.5, 7.5, 0], [1.5, 6.5, 0]];
 function los(ax, ay, bx, by) { const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 0.15); for (let i = 1; i < n; i++) { const t = i / n; if (solid((ax + (bx - ax) * t) | 0, (ay + (by - ay) * t) | 0)) return false; } return true; }
 function bfs(sx, sy, tx, ty) {
   const W = MW, prev = new Int32Array(MW * MH).fill(-1), q = [sy * W + sx]; prev[sy * W + sx] = sy * W + sx;
@@ -434,13 +540,18 @@ function bfs(sx, sy, tx, ty) {
   const path = []; let c = ty * W + tx; while (c !== sy * W + sx) { path.unshift([c % W + 0.5, ((c / W) | 0) + 0.5]); c = prev[c]; } return path;
 }
 function spawnEnemyFar() {
-  let best = SPAWNS[0], bd = -1;
-  for (const s of SPAWNS) { const d = Math.hypot(s[0] - P.x, s[1] - P.y); if (d > bd) { bd = d; best = s; } }
+  let best = SPAWNS[P.f][0], bd = -1; E.f = P.f;
+  for (const s of SPAWNS[P.f]) { const d = Math.hypot(s[0] - P.x, s[1] - P.y); if (d > bd) { bd = d; best = s; } }
   E.x = best[0]; E.y = best[1]; E.path = []; E.pt = 0;
 }
 function updateEnemy(dt) {
-  if (!E.on) { AU.setNear(0); staticAmt = Math.max(0, staticAmt - dt); flick = 1; return; }
+  if (!E.on) { AU.mix(0); staticAmt = Math.max(0, staticAmt - dt); flick = 1; return; }
   E.spd = Math.min(2.25, 1.45 + S.posters.size * 0.17);
+  if (E.f !== P.f) {
+    E.chaseT -= dt; AU.mix(0); staticAmt = Math.max(0, staticAmt - dt); flick = 1;
+    if (E.chaseT <= 0) { const [ax, ay] = ARRIVE[P.f]; if (Math.hypot(P.x - ax, P.y - ay) < 3) E.chaseT = 1.5; else { E.f = P.f; E.x = ax; E.y = ay; E.path = []; AU.thud(); } }
+    return;
+  }
   const d = Math.hypot(P.x - E.x, P.y - E.y), see = los(E.x, E.y, P.x, P.y);
   let tx, ty;
   if (see) { tx = P.x; ty = P.y; E.path = []; }
@@ -448,14 +559,14 @@ function updateEnemy(dt) {
   if (tx != null) { const ang = Math.atan2(ty - E.y, tx - E.x), sp = E.spd * dt; const nx = E.x + Math.cos(ang) * sp, ny = E.y + Math.sin(ang) * sp; if (!solid(nx | 0, E.y | 0)) E.x = nx; if (!solid(E.x | 0, ny | 0)) E.y = ny; }
   // áudio e tensão
   const near = clamp(1 - (d - 1) / 8, 0, 1);
-  AU.setNear(Math.pow(near, 1.3) * 1.1);
+  AU.mix(clamp((8 - d) / 4, 0, 1));
   staticAmt += ((see && d < 7 ? clamp(1 - d / 7, 0, 1) * 0.9 : near * 0.25) - staticAmt) * Math.min(1, dt * 3);
   flick = see && d < 5 ? (Math.random() < 0.15 ? 0.35 : 1) : 1;
   if (d < 0.5 && P.inv <= 0) jumpscare();
 }
 
 /* ---------- jogador ---------- */
-function blockedAt(x, y) { const r = 0.22; if (solid((x - r) | 0, (y - r) | 0) || solid((x + r) | 0, (y - r) | 0) || solid((x - r) | 0, (y + r) | 0) || solid((x + r) | 0, (y + r) | 0)) return true; return SPR.some(s => s.r && Math.hypot(s.x - x, s.y - y) < s.r + 0.18); }
+function blockedAt(x, y) { const r = 0.22; if (solid((x - r) | 0, (y - r) | 0) || solid((x + r) | 0, (y - r) | 0) || solid((x - r) | 0, (y + r) | 0) || solid((x + r) | 0, (y + r) | 0)) return true; return SPR.some(s => s.f === P.f && s.r && Math.hypot(s.x - x, s.y - y) < s.r + 0.18); }
 let stepT = 0;
 function updatePlayer(dt) {
   keyAxis();
@@ -467,9 +578,21 @@ function updatePlayer(dt) {
   if (!P.moving) return;
   const sp = 2.35 * dt, dx = Math.cos(P.a), dy = Math.sin(P.a);
   const vx = (dx * mf - dy * ms) * sp, vy = (dy * mf + dx * ms) * sp;
+  const sx = (P.x + vx * 4) | 0, sy = (P.y + vy * 4) | 0; if (isStairs(sx, sy) && !G.changing) { changeFloor(cellAt(sx, sy) === 'U' ? 1 : 0); return; }
   if (!blockedAt(P.x + vx, P.y)) P.x += vx; if (!blockedAt(P.x, P.y + vy)) P.y += vy;
   P.bob += dt * 9 * Math.min(1, m); stepT -= dt * Math.min(1, m); if (stepT <= 0) { stepT = 0.42; AU.step(); }
-  if (S.open && P.y > 15.05) win();
+  if (S.open && P.f === 0 && P.y > 15.05) win();
+}
+
+/* ---------- escada ---------- */
+async function changeFloor(to) {
+  G.changing = true; G.controls = false; resetStick();
+  for (let i = 0; i < 5; i++) { AU.step(); await wait(110); }
+  const fl = $('#flash'); fl.style.transition = 'none'; fl.style.background = '#000'; fl.style.opacity = 1; await wait(250);
+  setFloor(to); const [ax, ay] = ARRIVE[to]; P.x = ax; P.y = ay; P.a = 0;
+  if (E.on && E.f !== to) E.chaseT = 7 + Math.random() * 3;
+  hudUpdate(); await wait(150); fl.style.transition = ''; fl.style.opacity = 0; setTimeout(() => { fl.style.background = '#fff'; }, 450);
+  G.changing = false; if (G.mode === 'play' && !G.dialog && !G.ui) G.controls = true;
 }
 
 /* ---------- interação ---------- */
@@ -507,7 +630,7 @@ async function interact() {
 }
 async function enterPainting(p) {
   AU.static(0.5, 0.3); $('#flash').style.opacity = 0.7; setTimeout(() => $('#flash').style.opacity = 0, 120);
-  const saveOn = E.on; E.hidden = true; AU.setNear(0);
+  const saveOn = E.on; E.hidden = true; AU.mix(0, 0);
   G.mode = 'mini'; document.body.classList.add('mg'); resetStick(); AU.lullaby(true);
   await MINI.run(p.id);
   AU.lullaby(false); document.body.classList.remove('mg'); G.mode = 'play'; resetStick();
@@ -520,11 +643,12 @@ async function enterPainting(p) {
 /* ---------- HUD / fluxo ---------- */
 function hudUpdate() {
   $('#cnt').textContent = `CARTAZES ${S.posters.size}/5`;
-  $('#obj').textContent = S.open ? 'Saia pela porta da frente!' : S.posters.size === 0 ? 'Encontre os cartazes de desaparecido' : 'Encontre os outros cartazes';
+  const rem = POSTERS.filter(p => !S.posters.has(p.id)), up = rem.filter(p => p.f === 1).length, down = rem.length - up;
+  $('#obj').textContent = S.open ? (P.f === 1 ? 'Desça e saia pela porta da frente!' : 'Saia pela porta da frente!') : S.posters.size === 0 ? 'Encontre os cartazes de desaparecido (a casa tem dois andares)' : (P.f === 0 && !down) ? 'Os cartazes que faltam estão lá em cima' : (P.f === 1 && !up) ? 'Os cartazes que faltam estão lá embaixo' : 'Encontre os outros cartazes';
 }
 async function jumpscare() {
   if (G.mode !== 'play') return;
-  G.mode = 'dead'; G.controls = false; resetStick(); AU.setNear(0); S.deaths++;
+  G.mode = 'dead'; G.controls = false; resetStick(); AU.mix(0, 0); S.deaths++;
   if (document.pointerLockElement) document.exitPointerLock();
   $('#jump').classList.add('show'); AU.jump(); if (navigator.vibrate) navigator.vibrate([300, 60, 400, 60, 300]);
   await wait(1700);
@@ -534,12 +658,12 @@ async function jumpscare() {
 }
 function respawn() {
   $('#over').classList.remove('show'); document.body.classList.add('play');
-  P.x = 10.5; P.y = 3.1; P.a = -Math.PI / 2; P.inv = 4; spawnEnemyFar(); staticAmt = 0;
+  setFloor(0); P.x = 10.5; P.y = 3.1; P.a = -Math.PI / 2; P.inv = 4; spawnEnemyFar(); staticAmt = 0;
   G.mode = 'play'; G.controls = true; hudUpdate();
 }
 function win() {
   if (G.mode !== 'play') return;
-  G.mode = 'won'; G.controls = false; AU.setNear(0); resetStick(); if (document.pointerLockElement) document.exitPointerLock();
+  G.mode = 'won'; G.controls = false; AU.mix(0, 0); resetStick(); if (document.pointerLockElement) document.exitPointerLock();
   document.body.classList.remove('play');
   (async () => {
     const it = $('#intro'), t = $('#introT'); it.classList.add('show');
@@ -558,7 +682,7 @@ async function startGame() {
   it.classList.remove('show');
   S.posters.clear(); S.paints.clear(); S.open = false; S.deaths = 0; E.on = false; E.hidden = false;
   bakeFaces();
-  P.x = 10.5; P.y = 3.1; P.a = -Math.PI / 2; P.inv = 0;
+  setFloor(0); P.x = 10.5; P.y = 3.1; P.a = -Math.PI / 2; P.inv = 0;
   G.mode = 'play'; document.body.classList.add('play'); if (IS_TOUCH) document.body.classList.add('hint'); hudUpdate();
   await sayP([{ who: 'Reche', text: 'Que quadro é esse...' }, { who: 'Reche', text: 'Os cartazes de desaparecido. Se eu levar eles, alguém vai lembrar dessas pessoas.' }]);
   G.controls = true;
@@ -591,7 +715,7 @@ function frame(now) {
     if (G.mode === 'play') {
       if (G.controls && !G.dialog && !G.ui) updatePlayer(dt);
       if (P.inv > 0) P.inv -= dt;
-      if (!G.dialog && !G.ui) updateEnemy(dt); else AU.setNear(0.15);
+      if (!G.dialog && !G.ui) updateEnemy(dt); else if (!E.on || E.f !== P.f) AU.mix(0);
       updateAim(); render();
     } else if (G.mode === 'mini') { MINI && MINI.frame(dt); }
     else if (G.mode === 'dead' || G.mode === 'title') { /* nada */ }
