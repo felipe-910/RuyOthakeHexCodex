@@ -192,6 +192,17 @@ const ECO = { shirt: '#e8e2d4', apron: 1, cap: '#111', hair: '#222', skin: '#d8c
 function person(n) { if (!n || n.gone) return; const o = Object.assign({}, n.look, { moving: n.mv, back: n.back }); if (n.flick && Math.random() < 0.25) return; guy(n.x, n.y, o); }
 function dk2(m, a) { darkness(a, [[m.P.x, m.P.y - 6, 34]].concat(m.lights || [])); }
 
+// indicador amarelo de onde ir: círculo pulsando no chão + seta grande em cima
+function drawGoalBig(m) {
+  if (!m.goal || !G.controls) return;
+  const g = m.goal, t = G.t, r = 5 + Math.round((Math.sin(t * 6) + 1) * 1.5), cx = Math.round(g.x), cy = Math.round(g.y - 2);
+  for (let a = 0; a < 24; a++) { const an = a / 24 * Math.PI * 2; pr(a % 2 ? '#e8c46a' : '#fff2b0', cx + Math.round(Math.cos(an) * r), cy + Math.round(Math.sin(an) * r * 0.6), 1, 1); }
+  pr('rgba(232,196,106,.25)', cx - 3, cy - 1, 7, 3);
+  const ax = Math.round(g.ax ?? g.x), ay = Math.round((g.ay ?? (g.y - 16)) - (Math.floor(t * 4) % 2));
+  pr('#000', ax - 5, ay - 8, 11, 7);
+  pr('#e8c46a', ax - 4, ay - 8, 9, 1); pr('#e8c46a', ax - 3, ay - 7, 7, 1); pr('#e8c46a', ax - 2, ay - 6, 5, 1); pr('#e8c46a', ax - 1, ay - 5, 3, 1); pr('#e8c46a', ax, ay - 4, 1, 1);
+  pr('#e8c46a', ax - 1, ay - 12, 3, 4);
+}
 /* ---------- capítulos ---------- */
 const CH = {};
 CH.A = { // A família (1997) — você é o Senhor Versátil
@@ -210,7 +221,7 @@ CH.A = { // A família (1997) — você é o Senhor Versátil
     endMini();
   },
   update(dt) { walkUpdate(this, dt, 40); },
-  draw() { drawHouse({ night: 1, doorOpen: this.out }); person(this.jr); person(this.rosa); if (!this.out) guy(this.P.x, this.P.y, Object.assign({}, PAI, { cap: this.pcap, moving: this.P.moving, back: this.P.back })); dk2(this, 0.4); drawGoal(this); },
+  draw() { drawHouse({ night: 1, doorOpen: this.out }); person(this.jr); person(this.rosa); if (!this.out) guy(this.P.x, this.P.y, Object.assign({}, PAI, { cap: this.pcap, moving: this.P.moving, back: this.P.back })); dk2(this, 0.4); drawGoalBig(this); },
   hud() { header('A FAMILIA', '1997'); },
 };
 CH.B = { // A noite em que ele não voltou (13/10/1998) — você é o Júnior
@@ -227,7 +238,7 @@ CH.B = { // A noite em que ele não voltou (13/10/1998) — você é o Júnior
     endMini();
   },
   update(dt) { walkUpdate(this, dt, 40); npcWalk(this.rosa, dt, 26); },
-  draw() { drawHouse({ plates: 2, fatherPosters: this.fp }); person(this.rosa); guy(this.P.x, this.P.y, Object.assign({}, JR, { cap: '#111', moving: this.P.moving, back: this.P.back })); dk2(this, 0.15); drawGoal(this); },
+  draw() { drawHouse({ plates: 2, fatherPosters: this.fp }); person(this.rosa); guy(this.P.x, this.P.y, Object.assign({}, JR, { cap: '#111', moving: this.P.moving, back: this.P.back })); dk2(this, 0.15); drawGoalBig(this); },
   hud() { header('A NOITE EM QUE ELE NAO VOLTOU', '13/10/1998'); },
 };
 CH.C = { // A volta (1999) — você é o Júnior
@@ -251,7 +262,7 @@ CH.C = { // A volta (1999) — você é o Júnior
     endMini();
   },
   update(dt) { walkUpdate(this, dt, 38); if (this.eco) npcWalk(this.eco, dt, 18); if (this.glitch > 0) this.glitch -= dt; },
-  draw() { drawHouse({ night: 1, rain: 1, doorOpen: this.open }); person(this.rosa); if (this.eco) person(Object.assign({}, this.eco, { flick: 1 })); guy(this.P.x, this.P.y, Object.assign({}, JR, { small: 0, cap: '#111', moving: this.P.moving, back: this.P.back })); this.lights = this.eco ? [[this.eco.x, this.eco.y - 6, 16]] : []; dk2(this, 0.55); drawGoal(this); },
+  draw() { drawHouse({ night: 1, rain: 1, doorOpen: this.open }); person(this.rosa); if (this.eco) person(Object.assign({}, this.eco, { flick: 1 })); guy(this.P.x, this.P.y, Object.assign({}, JR, { small: 0, cap: '#111', moving: this.P.moving, back: this.P.back })); this.lights = this.eco ? [[this.eco.x, this.eco.y - 6, 16]] : []; dk2(this, 0.55); drawGoalBig(this); },
   hud() { header('A VOLTA', '1999'); },
 };
 CH.D = { // O réquiem (2000) — você é a Rosa
@@ -277,7 +288,7 @@ CH.D = { // O réquiem (2000) — você é a Rosa
     endMini();
   },
   update(dt) { walkUpdate(this, dt, 38); if (this.glitch > 0) this.glitch -= dt; },
-  draw() { drawHouse({ night: 1, posters: 5, bedEmpty: 1, letter: this.letter, doorOpen: this.out }); if (this.eco) person(Object.assign({}, this.eco, { flick: 1 })); if (!this.out) guy(this.P.x, this.P.y, Object.assign({}, ROSA, { moving: this.P.moving, back: this.P.back })); dk2(this, 0.5); drawGoal(this); },
+  draw() { drawHouse({ night: 1, posters: 5, bedEmpty: 1, letter: this.letter, doorOpen: this.out }); if (this.eco) person(Object.assign({}, this.eco, { flick: 1 })); if (!this.out) guy(this.P.x, this.P.y, Object.assign({}, ROSA, { moving: this.P.moving, back: this.P.back })); dk2(this, 0.5); drawGoalBig(this); },
   hud() { header('O REQUIEM', '2000'); },
 };
 

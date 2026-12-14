@@ -411,14 +411,14 @@ function render() {
     }
   }
   // estática
-  if (staticAmt > 0.02) { const n = (RW * RH * staticAmt * 0.25) | 0; for (let k = 0; k < n; k++) { const i = (Math.random() * RW * RH) | 0, v = (Math.random() * 200) | 0; buf[i] = 0xff000000 | (v << 16) | (v << 8) | v; } }
+  if (staticAmt > 0.02) { const n = (RW * RH * staticAmt * 0.04) | 0; for (let k = 0; k < n; k++) { const i = (Math.random() * RW * RH) | 0, v = (Math.random() * 110) | 0; buf[i] = 0xff000000 | (v << 16) | (v << 8) | v; } }
   octx.putImageData(idata, 0, 0);
   ctx.imageSmoothingEnabled = false;
   const bob = Math.sin(P.bob) * 1.6 * cv.height / RH;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.drawImage(off, 0, bob, cv.width, cv.height);
   drawPaintings(dx, dy, plx, ply, bob);
-  if (staticAmt > 0.3) { ctx.fillStyle = `rgba(120,0,0,${(staticAmt - 0.3) * 0.25})`; ctx.fillRect(0, 0, cv.width, cv.height); }
+  if (staticAmt > 0.12) { ctx.fillStyle = `rgba(120,0,0,${(staticAmt - 0.12) * 0.35})`; ctx.fillRect(0, 0, cv.width, cv.height); }
   return { key: null };
 }
 // o que está na mira
@@ -574,7 +574,7 @@ function updateEnemy(dt) {
   // áudio e tensão
   const near = clamp(1 - (d - 1) / 8, 0, 1);
   AU.mix(clamp((8 - d) / 4, 0, 1));
-  staticAmt += ((see && d < 7 ? clamp(1 - d / 7, 0, 1) * 0.9 : near * 0.25) - staticAmt) * Math.min(1, dt * 3);
+  staticAmt += ((see && d < 7 ? clamp(1 - d / 7, 0, 1) * 0.22 : near * 0.05) - staticAmt) * Math.min(1, dt * 3);
   flick = see && d < 5 ? (Math.random() < 0.15 ? 0.35 : 1) : 1;
   if (d < 0.5 && P.inv <= 0) jumpscare();
 }
