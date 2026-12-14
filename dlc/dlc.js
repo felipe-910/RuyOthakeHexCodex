@@ -50,12 +50,22 @@ const MAPS2 = [[
   '#.......#.......#....#',
   '######################',
 ]];
+// casa um pouco maior: duplica colunas/linhas internas e converte todas as posições
+const GROW = [{ c: [2, 8, 12, 17], r: [3, 12] }, { c: [2, 10, 18], r: [2, 10] }];
+function mkAx(n, dup) { const span = new Array(n).fill(1); dup.forEach(i => span[i]++); const start = [], old = []; let k = 0; for (let i = 0; i < n; i++) { start[i] = k; for (let j = 0; j < span[i]; j++) old[k + j] = i; k += span[i]; } return { start, span, old }; }
+const AXS = MAPS2.map((rows, f) => ({ x: mkAx(rows[0].length, GROW[f].c), y: mkAx(rows.length, GROW[f].r) }));
+for (let f = 0; f < MAPS2.length; f++) { const a = AXS[f], out = []; MAPS2[f].forEach((r, j) => { const nr = r.split('').map((ch, i) => ch.repeat(a.x.span[i])).join(''); for (let k = 0; k < a.y.span[j]; k++) out.push(nr); }); MAPS2[f] = out; }
+const NP = (f, x, y) => { const a = AXS[f], ix = Math.floor(x), iy = Math.floor(y); return [a.x.start[ix] + (x - ix) * a.x.span[ix], a.y.start[iy] + (y - iy) * a.y.span[iy]]; };
+const NK = key => { const [f, r] = key.split(':'), [x, y, face] = r.split(','), a = AXS[+f], X = +x, Y = +y; const nx = face === 'E' ? a.x.start[X] + a.x.span[X] - 1 : a.x.start[X], ny = face === 'S' ? a.y.start[Y] + a.y.span[Y] - 1 : a.y.start[Y]; return `${f}:${nx},${ny},${face}`; };
+const OX = x => { const o = AXS[P.f].x.old[x]; return o === undefined ? x : o; }, OY = y => { const o = AXS[P.f].y.old[y]; return o === undefined ? y : o; };
+const SPAWN_P = NP(0, 10.5, 3.1), DOOR_KEY = NK('0:14,15,N'), DOOR_Y = AXS[0].y.start[15], GIANT0 = NK('0:9,0,S');
 let MAP = MAPS2[0], MW = MAP[0].length, MH = MAP.length;
 function setFloor(f) { P.f = f; MAP = MAPS2[f]; MW = MAP[0].length; MH = MAP.length; }
 const cellAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? '#' : MAP[y][x];
 const solid = (x, y) => { const c = cellAt(x, y); return c === '#' || c === 'U' || c === 'V' || (c === 'D' && !S.open); };
 const isStairs = (x, y) => { const c = cellAt(x, y); return c === 'U' || c === 'V'; };
 function roomOf(x, y) {
+  x = OX(x); y = OY(y);
   if (P.f === 1) {
     if (y >= 1 && y <= 4) return x <= 5 ? 'hosp' : x <= 12 ? 'cost' : 'brinq';
     if (y >= 6 && y <= 7) return 'corr2';
@@ -186,10 +196,7 @@ const POSTERS = [
   { id: 4, key: '1:21,10,W', room: 'dep', f: 1 }, { id: 5, key: '0:12,11,W', room: 'ban', f: 0 },
 ];
 const PAINTS = [
-  { id: 'A', key: '0:6,3,E', img: 'pa', room: 'sala', title: 'A família' },
-  { id: 'B', key: '0:14,3,W', img: 'pb', room: 'sala', title: 'A noite em que ele não voltou' },
-  { id: 'C', key: '0:13,6,S', img: 'pc', room: 'corr', title: 'A volta' },
-  { id: 'D', key: '0:12,13,E', img: 'pd', room: 'hall', title: 'O réquiem' },
+  { id: 'C', key: '0:6,3,E', img: 'pa', room: 'sala', title: 'O Churreiro' },
 ];
 const DECOS = [
   { key: '0:6,2,W', img: 'm2', room: 'junior', mini: 'F', title: 'O menino triste' },
@@ -209,7 +216,7 @@ function bakeFaces() {
   // quadro gigante (3 células)
   const gi = IMG.gigante;
   for (let i = 0; i < 3; i++) {
-    const key = `0:${9 + i},0,S`, opt = { w: 256, h: 256, src: gi ? [i * 256, 0, 256, 256] : null, frameCol: '#2a1a0c' };
+    const [gf, gr] = GIANT0.split(':'), [gx, gy] = gr.split(',').map(Number), key = `0:${gx + i},${gy},S`, opt = { w: 256, h: 256, src: gi ? [i * 256, 0, 256, 256] : null, frameCol: '#2a1a0c' };
     const c = decal(BASE.sala, gi, [i === 0 ? 24 : 0, 30, i === 1 ? 256 : 232, 196], opt);
     const g = c.getContext('2d'); g.fillStyle = '#2a1a0c';
     g.fillRect(0, 22, 256, 8); g.fillRect(0, 226, 256, 8); if (i === 0) g.fillRect(16, 22, 8, 212); if (i === 2) g.fillRect(232, 22, 8, 212);
@@ -219,7 +226,7 @@ function bakeFaces() {
   POSTERS.forEach(p => bakePoster(p));
   PAINTS.forEach(p => { FACES[p.key] = toTex(decal(BASE[p.room], IMG[p.img], [30, 20, 68, 78], { fit: 1, frame: 7, frameCol: '#6a4a1a', old: 1 })); INTER[p.key] = { t: 'paint', p }; });
   DECOS.forEach(d => { FACES[d.key] = toTex(decal(BASE[d.room], IMG[d.img], [30, 20, 68, 78], { fit: 1, frame: 7, frameCol: '#2a1a10', old: 1 })); INTER[d.key] = { t: 'deco', d }; });
-  FACES['0:14,15,N'] = TEX.doorC; INTER['0:14,15,N'] = { t: 'door' };
+  FACES[DOOR_KEY] = TEX.doorC; INTER[DOOR_KEY] = { t: 'door' };
   buildOverlays();
 }
 function bakePoster(p) {
@@ -239,7 +246,7 @@ function addOver(key, span, u0, u1, v0, v1, img, cover) {
 }
 function buildOverlays() {
   OVER.length = 0;
-  addOver('0:9,0,S', 3, 24 / 768, 744 / 768, 30 / 256, 226 / 256, IMG.gigante, false);
+  addOver(GIANT0, 3, 24 / 768, 744 / 768, 30 / 256, 226 / 256, IMG.gigante, false);
   PAINTS.forEach(p => addOver(p.key, 1, 30 / 128, 98 / 128, 20 / 128, 98 / 128, IMG[p.img], true));
   DECOS.forEach(d => addOver(d.key, 1, 30 / 128, 98 / 128, 20 / 128, 98 / 128, IMG[d.img], true));
 }
@@ -302,10 +309,12 @@ function setupSprites() {
   TEX.cart = toTex(spriteCart()); TEX.piano = toTex(spritePiano()); TEX.chair = toTex(spriteChair()); TEX.bed = toTex(spriteBed());
   TEX.enemy = IMG.inimigo ? toTex((() => { const c = mkCanvas(IMG.inimigo.width, IMG.inimigo.height); c.getContext('2d').drawImage(IMG.inimigo, 0, 0); return c; })()) : null;
   SPR.length = 0;
-  TEX.boxes = toTex(spriteBoxes()); TEX.doc = toTex(spriteDoc()); TEX.arrow = toTex(spriteArrow());
+  TEX.boxes = toTex(spriteBoxes());
+  const growSpr = () => SPR.forEach(s => { [s.x, s.y] = NP(s.f, s.x, s.y); }); TEX.doc = toTex(spriteDoc()); TEX.arrow = toTex(spriteArrow());
   SPR.push({ x: 3.0, y: 11.6, tex: TEX.cart, h: 0.62, r: 0.35, f: 0 }, { x: 7.6, y: 1.5, tex: TEX.piano, h: 0.7, r: 0.4, f: 0 }, { x: 12.4, y: 1.8, tex: TEX.chair, h: 0.62, r: 0.3, f: 0 },
     { x: 1.6, y: 4.5, tex: TEX.bed, h: 0.55, r: 0.4, f: 0 }, { x: 19.8, y: 1.6, tex: TEX.bed, h: 0.55, r: 0.4, f: 0 }, { x: 15.6, y: 13.4, tex: TEX.chair, h: 0.62, r: 0.3, f: 0 },
     { x: 1.6, y: 3.6, tex: TEX.bed, h: 0.55, r: 0.4, f: 1 }, { x: 11.5, y: 1.7, tex: TEX.chair, h: 0.62, r: 0.3, f: 1 }, { x: 2.0, y: 11.8, tex: TEX.boxes, h: 0.55, r: 0.4, f: 1 }, { x: 19.6, y: 12.0, tex: TEX.boxes, h: 0.55, r: 0.4, f: 1 }, { x: 18.5, y: 3.5, tex: TEX.cart, h: 0.55, r: 0.35, f: 1 });
+  growSpr();
 }
 
 /* ---------- renderizador ---------- */
@@ -350,7 +359,7 @@ function render() {
     const yc = RH - 1 - y, rowF = y * RW, rowC = yc * RW;
     for (let x = 0; x < RW; x++) {
       const cx = fx | 0, cy = fy | 0;
-      const rm = (P.f === 0 ? (cy >= 10 && cx <= 11 && cx >= 1 && cy <= 14 && (cx <= 7 || cx >= 9)) : (cy >= 9 && cx >= 9 && cx <= 15)) ? TEX.tileF : TEX.floor;
+      const ox = OX(cx), oy = OY(cy), rm = (P.f === 0 ? (oy >= 10 && ox <= 11 && ox >= 1 && oy <= 14 && (ox <= 7 || ox >= 9)) : (oy >= 9 && ox >= 9 && ox <= 15)) ? TEX.tileF : TEX.floor;
       const tx = ((fx - cx) * rm.w) & (rm.w - 1), ty = ((fy - cy) * rm.h) & (rm.h - 1);
       const tcx = ((fx - cx) * 64) & 63, tcy = ((fy - cy) * 64) & 63;
       fx += sx; fy += sy;
@@ -596,10 +605,10 @@ function updatePlayer(dt) {
   if (!P.moving) return;
   const sp = 2.35 * dt, dx = Math.cos(P.a), dy = Math.sin(P.a);
   const vx = (dx * mf - dy * ms) * sp, vy = (dy * mf + dx * ms) * sp;
-  const sx = (P.x + vx * 4) | 0, sy = (P.y + vy * 4) | 0; if (isStairs(sx, sy) && !G.changing) { changeFloor(cellAt(sx, sy) === 'U' ? 1 : 0); return; }
+  const vl = Math.hypot(vx, vy) || 1, sx = (P.x + vx / vl * 0.45) | 0, sy = (P.y + vy / vl * 0.45) | 0; if (isStairs(sx, sy) && !G.changing) { changeFloor(cellAt(sx, sy) === 'U' ? 1 : 0); return; }
   if (!blockedAt(P.x + vx, P.y)) P.x += vx; if (!blockedAt(P.x, P.y + vy)) P.y += vy;
   P.bob += dt * 9 * Math.min(1, m); stepT -= dt * Math.min(1, m); if (stepT <= 0) { stepT = 0.42; AU.step(); }
-  if (S.open && P.f === 0 && P.y > 15.05) win();
+  if (S.open && P.f === 0 && P.y > DOOR_Y + 0.05) win();
 }
 
 async function checkOpen() {
@@ -648,8 +657,7 @@ async function interact() {
     if (!E.on) { E.on = true; spawnEnemyFar(); AU.tone(880, 1.2, 0.12); AU.tone(1320, 1.4, 0.06); await sayP([{ who: '', text: 'Um sino. Bem baixinho. Vindo de dentro da casa.' }, { who: '???', text: 'Olha o churros...' }]); }
     await checkOpen();
   } else if (it.t === 'giant') {
-    if (S.paints.has('I')) await showDoc('O primeiro', 'Na plaquinha dourada: "O PRIMEIRO QUE RESPONDEU QUANDO ELE CHAMOU".', IMG_SRC.gigante);
-    else { await enterPainting({ id: 'I', img: 'gigante' }); return; }
+    await showDoc('O primeiro', 'Um quadro enorme, ocupando a parede inteira.\n\nNa plaquinha dourada: "O PRIMEIRO QUE RESPONDEU QUANDO ELE CHAMOU".', IMG_SRC.gigante);
   } else if (it.t === 'deco') {
     if (S.paints.has(it.d.mini)) await showDoc(it.d.title, 'Você já entrou nesse quadro.', IMG_SRC[it.d.img]);
     else { await enterPainting({ id: it.d.mini, img: it.d.img }); return; }
@@ -693,7 +701,7 @@ async function jumpscare() {
 }
 function respawn() {
   $('#over').classList.remove('show'); document.body.classList.add('play');
-  setFloor(0); P.x = 10.5; P.y = 3.1; P.a = -Math.PI / 2; P.inv = 4; spawnEnemyFar(); staticAmt = 0;
+  setFloor(0); [P.x, P.y] = SPAWN_P; P.a = -Math.PI / 2; P.inv = 4; spawnEnemyFar(); staticAmt = 0;
   G.mode = 'play'; G.controls = true; hudUpdate();
 }
 function win() {
@@ -705,7 +713,7 @@ function win() {
     for (const line of ['Você sai pela porta da frente com os cartazes e os papéis.', 'Lá de dentro, alguém grita seu nome.\nCom a voz do seu pai.', 'Você não responde.']) { t.style.opacity = 0; await wait(500); t.textContent = line; t.style.opacity = 1; await wait(2600); }
     it.classList.remove('show');
     $('#winT').textContent = 'Você saiu.';
-    $('#winP').textContent = `Histórias descobertas nos quadros: ${S.paints.size}/9.` + (S.paints.size === 9 ? '\nAgora você sabe quem ele era.' : '\nOs quadros guardam o que aconteceu nesta casa.') + (S.deaths ? `\nVezes que ele te pegou: ${S.deaths}.` : '');
+    $('#winP').textContent = `Histórias descobertas nos quadros: ${S.paints.size}/5.` + (S.paints.size === 5 ? '\nAgora você sabe quem ele era.' : '\nOs quadros guardam o que aconteceu nesta casa.') + (S.deaths ? `\nVezes que ele te pegou: ${S.deaths}.` : '');
     $('#win').classList.add('show'); try { localStorage.setItem('requiem_fim', '1'); } catch (e) {}
   })();
 }
@@ -717,7 +725,7 @@ async function startGame() {
   it.classList.remove('show');
   S.posters.clear(); S.docs.clear(); S.paints.clear(); S.open = false; S.deaths = 0; E.on = false; E.hidden = false;
   bakeFaces();
-  setFloor(0); P.x = 10.5; P.y = 3.1; P.a = -Math.PI / 2; P.inv = 0;
+  setFloor(0); [P.x, P.y] = SPAWN_P; P.a = -Math.PI / 2; P.inv = 0;
   G.mode = 'play'; document.body.classList.add('play'); if (IS_TOUCH) document.body.classList.add('hint'); hudUpdate();
   await sayP([{ who: 'Reche', text: 'Que quadro é esse...' }, { who: 'Reche', text: 'Tem um bilhete ali na mesa.' }]);
   G.controls = true;
@@ -756,4 +764,10 @@ function frame(now) {
     else if (G.mode === 'dead' || G.mode === 'title') { /* nada */ }
   } catch (err) { console.error(err); }
 }
-(async () => { resize(); await loadAll(); bakeFaces(); setupSprites(); requestAnimationFrame(frame); })();
+function applyGrow() {
+  POSTERS.forEach(p => { p.key = NK(p.key); }); PAINTS.forEach(p => { p.key = NK(p.key); }); DECOS.forEach(d => { d.key = NK(d.key); });
+  DOCS.forEach(d => { [d.x, d.y] = NP(d.f, d.x, d.y); });
+  SPAWNS.forEach((list, f) => list.forEach(sp => { const [x, y] = NP(f, sp[0], sp[1]); sp[0] = x; sp[1] = y; }));
+  ARRIVE.forEach((a, f) => { const [x, y] = NP(f, a[0], a[1]); a[0] = x; a[1] = y; });
+}
+(async () => { applyGrow(); resize(); await loadAll(); bakeFaces(); setupSprites(); requestAnimationFrame(frame); })();

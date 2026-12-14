@@ -339,3 +339,6 @@ body.mg #controls .acts{display:none!important}
 body.portrait #mgBtn{left:auto;right:calc(env(safe-area-inset-right) + 22px);transform:none;bottom:calc(env(safe-area-inset-bottom) + 60px)}
 
 #menu .dlcB span{color:#c0392b}
+
+#menu .hst small{display:block;font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#a08a6a;margin-bottom:1px;font-weight:500}
+#menu .h1b span{color:#c0392b}

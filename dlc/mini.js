@@ -263,7 +263,7 @@ CH.C = { // A volta (1999) — você é o Júnior
   },
   update(dt) { walkUpdate(this, dt, 38); if (this.eco) npcWalk(this.eco, dt, 18); if (this.glitch > 0) this.glitch -= dt; },
   draw() { drawHouse({ night: 1, rain: 1, doorOpen: this.open }); person(this.rosa); if (this.eco) person(Object.assign({}, this.eco, { flick: 1 })); guy(this.P.x, this.P.y, Object.assign({}, JR, { small: 0, cap: '#111', moving: this.P.moving, back: this.P.back })); this.lights = this.eco ? [[this.eco.x, this.eco.y - 6, 16]] : []; dk2(this, 0.55); drawGoalBig(this); },
-  hud() { header('A VOLTA', '1999'); },
+  hud() { header('O CHURREIRO', '1999'); },
 };
 CH.D = { // O réquiem (2000) — você é a Rosa
   init() { this.P = { x: 88, y: 108 }; this.walls = HW; this.run(); },

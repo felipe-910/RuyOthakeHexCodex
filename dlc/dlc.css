@@ -89,3 +89,7 @@ body.mg #vhs{z-index:6}
   .hist h1{font-size:clamp(34px,7vh,56px)}.hist .soon{font-size:clamp(28px,6vh,44px)}
   .pre{margin-bottom:8px}.hub nav{margin-top:8px}.hub .foot{display:none}
 }
+
+.hist .go{display:inline-block;text-decoration:none}
+.hist.h2 .soon{color:#e8dcc8}
+.hist.h2 .go{background:transparent;color:#e8c46a;border:1px solid #e8c46a;font-size:24px}
