@@ -292,6 +292,129 @@ CH.D = { // O réquiem (2000) — você é a Rosa
   hud() { header('O REQUIEM', '2000'); },
 };
 
+/* ---------- cenários novos ---------- */
+const SCHOOL_W = [[20, 0, 88, 12], [50, 24, 28, 8], [14, 54, 16, 8], [44, 54, 16, 8], [74, 54, 16, 8], [104, 54, 16, 8], [14, 80, 16, 8], [44, 80, 16, 8], [74, 80, 16, 8], [104, 80, 16, 8]];
+function drawSchool(o = {}) {
+  room(0, 0, 128, 128, o.lab ? '#9aa0a8' : '#a8a090', o.lab ? '#8c929a' : '#9a9282', 8);
+  pr('#2a2a2a', 0, 0, 128, 3); pr('#1e4a34', 20, 2, 88, 10); if (o.board) ptxt(o.board, 64, 4, '#dde', 'center');
+  pr('#6a4a2a', 50, 24, 28, 8);
+  if (o.lab) { pr('#222', 52, 20, 9, 6); pr(Math.random() < 0.93 ? '#3a7ad0' : '#fff', 53, 21, 7, 4); pr('#222', 66, 20, 9, 6); pr(Math.random() < 0.93 ? '#3ac07a' : '#fff', 67, 21, 7, 4); }
+  for (const [x, y] of [[14, 54], [44, 54], [74, 54], [104, 54], [14, 80], [44, 80], [74, 80], [104, 80]]) { pr('#7a5a3a', x, y, 16, 8); if (o.pcs) { pr('#222', x + 4, y - 5, 8, 6); pr(o.dark ? '#123' : '#2a5a8a', x + 5, y - 4, 6, 4); } }
+  pr('#5a5a5a', 108, 18, 14, 8); pr('#ddd', 110, 16, 10, 3); // impressora
+  pr('#4a3a2a', 122, 100, 6, 20); pr('#7aa0c0', 0, 30, 2, 30);
+  if (o.bench) { pr('#6a4a2a', 26, 112, 30, 5); pr('#4a3a2a', 28, 117, 3, 5); pr('#4a3a2a', 51, 117, 3, 5); }
+}
+function drawStreet(o = {}) {
+  pr('#0a0c14', 0, 0, 128, 128);
+  pr('#2a2420', 8, 4, 112, 44); pr('#1a1410', 8, 4, 112, 4);
+  pr(o.lit ? '#f4d68a' : '#14161c', 20, 16, 14, 10); pr('#14161c', 94, 16, 14, 10); pr(o.lit ? '#f4d68a' : '#14161c', 60, 14, 8, 8);
+  pr('#3a2412', 56, 30, 16, 18); pr(o.open ? '#000' : '#5a3a22', 58, 32, 12, 16);
+  room(0, 48, 128, 52, '#5a5a58', '#525250', 8); pr('#1c1c20', 0, 100, 128, 28); for (let x = 4; x < 128; x += 16) pr('#c9b45a', x, 113, 8, 1);
+  pr('#333', 104, 56, 2, 30); pr('#f4d68a', 101, 54, 8, 3);
+  pr('#7a1a14', 20, 70, 16, 10); pr('#e8dcc0', 22, 72, 12, 3); pr('#111', 22, 80, 3, 2); pr('#111', 31, 80, 3, 2);
+}
+const STREET_W = [[8, 4, 112, 44]];
+const PROF = { shirt: '#7a2a3a', hair: '#222', stache: 1 };
+const ALUNO = { shirt: '#2a2a2a', hair: '#3a2410' };
+
+CH.F = { // O menino triste
+  init() { this.P = { x: 100, y: 110 }; this.walls = SCHOOL_W; this.boy = { x: 40, y: 114, look: { small: 1, shirt: '#3a5aa0', hair: '#2a1a10', sad: 1 } }; this.run(); },
+  async run() {
+    await sayP([{ who: '', text: 'Intervalo. A sala está quase vazia.' }, { who: '', text: 'Um aluno está sentado sozinho no banco, de cabeça baixa.' }]);
+    await steps(this, [[52, 112, async () => {
+      await sayP([{ who: 'Professor', text: 'Por que você tá triste?' }, { who: 'Menino', text: 'Só estou cansado, professor.' }, { who: 'Professor', text: 'Não fica triste. Você terminou seu namoro? Não se preocupa.' }, { who: 'Professor', text: 'Eu já fiquei com homem, mulher, japonês trans.' }]);
+      this.shock = 1; A.thud();
+      await sayP([{ who: 'Menino', text: 'Que porra é essa?' }]);
+    }, 12]]);
+    endMini();
+  },
+  update(dt) { walkUpdate(this, dt, 40); },
+  draw() { drawSchool({ bench: 1, board: 'PROVA SEXTA' }); person(this.boy); if (this.shock) ptxt('!', 40, 92, '#e33', 'center', 2); guy(this.P.x, this.P.y, Object.assign({}, PROF, { moving: this.P.moving, back: this.P.back })); dk2(this, 0.1); drawGoalBig(this); },
+  hud() { header('O MENINO TRISTE', 'INTERVALO'); },
+};
+CH.H = { // Kowalski
+  init() { this.P = { x: 20, y: 110 }; this.walls = SCHOOL_W; this.kow = { x: 96, y: 112, look: { shirt: '#2a4a6a', hair: '#111' } }; this.run(); },
+  async run() {
+    await sayP([{ who: '', text: 'Corredor da escola. O professor chama um cara no canto.' }, { who: '', text: 'Ele tem algo muito sério pra dizer.' }]);
+    await steps(this, [[84, 112, async () => {
+      await sayP([{ who: 'Professor', text: 'Se for o Churreiro... desses churros você não prova mais.' }, { who: 'Professor', text: 'Se for o Mandrake... eu te amava, mas você me largou por causa das suas migs.' }]);
+      this.end = 1; A.static(0.4, 0.2); await wait(1800);
+    }, 12]]);
+    endMini();
+  },
+  update(dt) { walkUpdate(this, dt, 40); },
+  draw() { drawSchool({ board: 'MIGS?' }); person(this.kow); guy(this.P.x, this.P.y, Object.assign({}, PROF, { moving: this.P.moving, back: this.P.back })); dk2(this, 0.15); drawGoalBig(this); if (this.end) { pr('#000', 0, 0, 128, 128); ptxt('KOWALSKI', 64, 56, '#e8c46a', 'center', 2); } },
+  hud() { header('KOWALSKI', ''); },
+};
+CH.G = { // Miss Word
+  init() { this.P = { x: 64, y: 118 }; this.walls = SCHOOL_W; this.miss = { x: 64, y: 22, look: { shirt: '#9a3a7a', hair: '#5a3a1a', long: 1, glasses: 1 } }; this.run(); },
+  async run() {
+    await sayP([{ who: '', text: 'Laboratório de informática. Aula da Miss Word.' }, { who: '', text: 'Você é um aluno. A atividade de hoje, como sempre, está no Word.' }]);
+    await steps(this, [
+      [64, 40, () => sayP([{ who: 'Miss Word', text: 'Bom dia, turma. A atividade tá no Word. Prazo: hoje.' }, { who: 'Aluno', text: 'Professora, quem fez essa atividade?' }, { who: 'Miss Word', text: 'Eu fiz. Com o chat. Eu só mandei ele fazer o arquivo.' }]), 12],
+      [52, 70, async () => { this.open = 1; await sayP([{ who: '', text: 'Você abre o arquivo: atividade_FINAL_v3_agora_vai.docx' }, { who: '', text: 'A primeira linha: "Claro! Aqui está uma atividade sobre o tema solicitado:"' }, { who: 'Aluno', text: 'Professora... tá escrito "Claro! Aqui está" no começo.' }]); }, 12],
+      [64, 40, () => sayP([{ who: 'Miss Word', text: 'Isso faz parte da atividade.' }, { who: 'Aluno', text: 'E esse "Se quiser, posso fazer outra versão!" no final?' }, { who: 'Miss Word', text: 'Também faz parte.' }]), 12],
+    ]);
+    this.print = 1; A.tone(300, 0.6, 0.06, 'square'); await sayP([{ who: '', text: 'A impressora liga sozinha.' }]);
+    await steps(this, [[112, 34, async () => {
+      this.dark = 1; this.glitch = 0.6; A.static(0.6, 0.25);
+      await sayP([{ who: '', text: 'Na folha impressa: "Claro! Aqui está o Churreiro solicitado."' }, { who: 'Miss Word', text: '...Eu não pedi isso pro chat.' }, { who: '', text: 'Lá fora, um sino.' }]);
+      await sayP([{ who: '', text: 'Desde esse dia, todo arquivo que ela manda termina do mesmo jeito: "Ó RECHEEE".' }]);
+    }, 12]]);
+    endMini();
+  },
+  update(dt) { walkUpdate(this, dt, 40); if (this.glitch > 0) this.glitch -= dt; },
+  draw() { drawSchool({ lab: 1, pcs: 1, dark: this.dark, board: 'WORD' }); person(this.miss); if (this.print) pr('#fff', 110, 12, 10, 5); if (this.open) { pr('#fff', 49, 44, 8, 6); pr('#36c', 49, 44, 8, 1); } guy(this.P.x, this.P.y, Object.assign({}, ALUNO, { moving: this.P.moving, back: this.P.back })); dk2(this, this.dark ? 0.6 : 0.1); drawGoalBig(this); },
+  hud() { header('MISS WORD', 'LABORATORIO'); },
+};
+CH.E = { // O professor dos agentes
+  init() { this.P = { x: 20, y: 110 }; this.walls = SCHOOL_W; this.prof = { x: 64, y: 22, look: { shirt: '#4a5a7a', hair: '#888', glasses: 1 } }; this.run(); },
+  async run() {
+    await sayP([{ who: '', text: 'Laboratório. Aula do professor dos agentes.' }, { who: '', text: 'Você terminou o trabalho. Agora vem a parte difícil: a correção.' }]);
+    await steps(this, [
+      [22, 70, () => sayP([{ who: '', text: 'Seu código compila. Na primeira tentativa. Isso nunca acontece.' }]), 12],
+      [64, 40, async () => {
+        await sayP([{ who: 'Professor', text: 'Me entrega. Vou jogar no Agente 1.' }, { who: 'Agente 1', text: 'Nota 8,5. Código limpo e bem comentado.' }, { who: 'Professor', text: 'Agora no Agente 2.' }, { who: 'Agente 2', text: 'Nota 3. O Agente 1 está sendo bonzinho.' }, { who: 'Professor', text: 'Média: 5,75. Estou com dor nas costas.' }]);
+        await sayP([{ who: 'Aluno', text: 'Professor, e se o senhor mesmo olhasse o código?' }, { who: 'Professor', text: 'Vou jogar sua pergunta no Agente 1.' }]);
+      }, 12],
+    ]);
+    this.eco = { x: 122, y: 112, tx: 104, ty: 112, look: ECO }; A.tone(880, 1.2, 0.08);
+    await wait(900);
+    await sayP([{ who: 'Agente 1', text: 'Detectei uma pessoa no laboratório que não está na chamada.' }, { who: 'Agente 2', text: 'Ela está com um carrinho de churros. Discordo do Agente 1: ela está na chamada. Desde 1998.' }]);
+    await steps(this, [[64, 40, async () => {
+      this.glitch = 0.8; A.static(0.8, 0.25);
+      await sayP([{ who: 'Professor', text: 'Joga ele no Agente 1 pra ver a nota dele.' }, { who: 'Agente 1 e Agente 2', text: 'Nota final: Ó RECHEEE.' }, { who: 'Professor', text: '...Estou com dor nas costas.' }]);
+    }, 12]]);
+    await sayP([{ who: '', text: 'No dia seguinte, todos os trabalhos da turma tinham a mesma nota.' }]);
+    endMini();
+  },
+  update(dt) { walkUpdate(this, dt, 40); if (this.eco) npcWalk(this.eco, dt, 14); if (this.glitch > 0) this.glitch -= dt; },
+  draw() { drawSchool({ lab: 1, pcs: 1, board: 'IA' }); person(this.prof); if (this.eco) person(Object.assign({}, this.eco, { flick: 1 })); guy(this.P.x, this.P.y, Object.assign({}, ALUNO, { moving: this.P.moving, back: this.P.back })); this.lights = this.eco ? [[this.eco.x, this.eco.y - 6, 14]] : []; dk2(this, this.eco ? 0.45 : 0.1); drawGoalBig(this); },
+  hud() { header('O PROFESSOR DOS AGENTES', 'LABORATORIO'); },
+};
+CH.I = { // O primeiro (quadro gigante)
+  init() { this.P = { x: 10, y: 92 }; this.walls = STREET_W; this.sc = 'rua'; this.run(); },
+  async run() {
+    await sayP([{ who: '', text: '2000. Você é o vizinho da frente, voltando pra casa de madrugada.' }, { who: '', text: 'A casa dos Versátil está apagada faz meses.' }]);
+    await steps(this, [[28, 86, () => sayP([{ who: '', text: 'O carrinho de churros está abandonado na calçada. O sino ainda balança.' }]), 12]]);
+    this.lit = 1; A.tone(880, 1.2, 0.1);
+    await sayP([{ who: '???', text: 'Ó FILHO! Vem jantar!' }, { who: 'Vizinho', text: '...Mãe?' }, { who: '', text: 'É a voz da sua mãe. Vindo de dentro da casa dos Versátil.' }]);
+    await steps(this, [[64, 54, async () => { await sayP([{ who: 'Vizinho', text: 'Já vou, mãe!' }]); this.open = 1; A.thud(); }, 10]]);
+    this.sc = 'casa'; this.P.x = 104; this.P.y = 116; this.walls = HW; this.eco = { x: 100, y: 60, look: ECO };
+    await sayP([{ who: '', text: 'Lá dentro está escuro. Tem um homem de avental parado no corredor.' }, { who: 'Senhor Versátil', text: 'Deita um pouquinho, filho. Descansa.' }]);
+    await steps(this, [[84, 72, async () => { this.lie = 1; this.glitch = 0.8; A.static(0.8, 0.3); await wait(800); await sayP([{ who: '', text: 'Ele foi o primeiro que respondeu.' }, { who: '', text: 'A Rosa achou ele de manhã, deitado no chão da sala. Nunca mais acordou direito.' }]); }, 12]]);
+    endMini();
+  },
+  update(dt) { walkUpdate(this, dt, 40); if (this.glitch > 0) this.glitch -= dt; },
+  draw() {
+    const look = { shirt: '#c8862a', hair: '#111', moving: this.P.moving, back: this.P.back };
+    if (this.sc === 'rua') { drawStreet({ lit: this.lit, open: this.open }); guy(this.P.x, this.P.y, look); this.lights = [[104, 60, 26]]; dk2(this, 0.5); }
+    else { drawHouse({ night: 1 }); if (this.eco) person(Object.assign({}, this.eco, { flick: 1 })); if (this.lie) { pr('#c8862a', this.P.x - 6, this.P.y - 4, 12, 5); pr('#f0c8a0', this.P.x + 6, this.P.y - 4, 4, 4); } else guy(this.P.x, this.P.y, look); this.lights = [[100, 54, 14]]; dk2(this, 0.6); }
+    drawGoalBig(this);
+  },
+  hud() { header('O PRIMEIRO', '2000'); },
+};
+
 MINI = {
   resize() { mcv.width = Math.round(innerWidth * DPR); mcv.height = Math.round(innerHeight * DPR); },
   run(id) { return new Promise(ok => { this.resize(); mgDone = ok; MG = Object.assign({ t: 0, P: { x: 64, y: 100 } }, CH[id]); MG.init(); }); },

@@ -172,7 +172,7 @@ const IMG_SRC = {
   inimigo: 'dlc/img/inimigo.png', gigante: 'dlc/img/quadro_gigante.png',
   c1: 'dlc/img/cartaz1.png', c2: 'dlc/img/cartaz2.png', c3: 'dlc/img/cartaz3.png', c4: 'dlc/img/cartaz4.png', c5: 'dlc/img/cartaz5.png',
   pa: 'img/churreiro.jpg', pb: 'img/quadro4.jpg', pc: 'img/quadro1.jpg', pd: 'img/quadro2.jpg',
-  d1: 'img/nicolau.jpg', d2: 'img/nathan.jpg', d3: 'img/quadro3.jpg',
+  m1: 'dlc/img/meme1.png', m2: 'dlc/img/meme2.png', m3: 'dlc/img/meme3.png', m4: 'dlc/img/meme4.png',
 };
 function loadAll() { return Promise.all(Object.entries(IMG_SRC).map(([k, s]) => new Promise(ok => { const i = new Image(); i.onload = () => { IMG[k] = i; ok(); }; i.onerror = () => { IMG[k] = null; ok(); }; i.src = s; }))); }
 
@@ -192,10 +192,10 @@ const PAINTS = [
   { id: 'D', key: '0:12,13,E', img: 'pd', room: 'hall', title: 'O réquiem' },
 ];
 const DECOS = [
-  { key: '0:6,2,W', img: 'd1', room: 'junior', text: 'Um retrato antigo. Alguém escreveu atrás, a lápis: "o moço do prédio, 1998".' },
-  { key: '1:9,0,S', img: 'd2', room: 'cost', text: 'Um retrato. Os olhos foram riscados com caneta, com muita força.' },
-  { key: '1:0,10,E', img: 'd3', room: 'sotao', text: 'Um retrato torto na parede do sótão. Embaixo, um bilhete: "ele chamou esse também".' },
-  { key: '1:17,0,S', img: 'pa', room: 'brinq', text: 'Uma foto do Senhor Versátil, sorrindo. Alguém desenhou um boné preto por cima, com giz de cera.' },
+  { key: '0:6,2,W', img: 'm2', room: 'junior', mini: 'F', title: 'O menino triste' },
+  { key: '1:9,0,S', img: 'm3', room: 'cost', mini: 'G', title: 'Miss Word' },
+  { key: '1:0,10,E', img: 'm4', room: 'sotao', mini: 'H', title: 'Kowalski' },
+  { key: '1:17,0,S', img: 'm1', room: 'brinq', mini: 'E', title: 'O professor dos agentes' },
 ];
 function bakeFaces() {
   BASE.junior = wallpaper('#5a6a7a', '#4a5a6a', '#7a8aa0'); BASE.sala = wallpaper('#4a5a3a', '#3e4e30', '#8a8a4a');
@@ -218,7 +218,7 @@ function bakeFaces() {
   }
   POSTERS.forEach(p => bakePoster(p));
   PAINTS.forEach(p => { FACES[p.key] = toTex(decal(BASE[p.room], IMG[p.img], [30, 20, 68, 78], { fit: 1, frame: 7, frameCol: '#6a4a1a', old: 1 })); INTER[p.key] = { t: 'paint', p }; });
-  DECOS.forEach(d => { FACES[d.key] = toTex(decal(BASE[d.room], IMG[d.img], [40, 26, 48, 56], { fit: 1, frame: 5, frameCol: '#2a1a10', old: 1 })); INTER[d.key] = { t: 'deco', d }; });
+  DECOS.forEach(d => { FACES[d.key] = toTex(decal(BASE[d.room], IMG[d.img], [30, 20, 68, 78], { fit: 1, frame: 7, frameCol: '#2a1a10', old: 1 })); INTER[d.key] = { t: 'deco', d }; });
   FACES['0:14,15,N'] = TEX.doorC; INTER['0:14,15,N'] = { t: 'door' };
   buildOverlays();
 }
@@ -241,7 +241,7 @@ function buildOverlays() {
   OVER.length = 0;
   addOver('0:9,0,S', 3, 24 / 768, 744 / 768, 30 / 256, 226 / 256, IMG.gigante, false);
   PAINTS.forEach(p => addOver(p.key, 1, 30 / 128, 98 / 128, 20 / 128, 98 / 128, IMG[p.img], true));
-  DECOS.forEach(d => addOver(d.key, 1, 40 / 128, 88 / 128, 26 / 128, 82 / 128, IMG[d.img], true));
+  DECOS.forEach(d => addOver(d.key, 1, 30 / 128, 98 / 128, 20 / 128, 98 / 128, IMG[d.img], true));
 }
 const darkCache = []; for (let i = 0; i <= 40; i++) darkCache.push(`rgba(0,0,0,${(i / 40).toFixed(3)})`);
 function drawPaintings(dx, dy, plx, ply, bob) {
@@ -450,6 +450,10 @@ const AU = {
     try { const src = this.ctx.createMediaElementSource(this.bg); this.bgG = this.ctx.createGain(); this.bgG.gain.value = 0; src.connect(this.bgG).connect(this.master); } catch (e) { this.bgG = null; }
     this.lull = new Audio('audio/ninar.mp3'); this.lull.loop = true;
     try { const src = this.ctx.createMediaElementSource(this.lull); this.lullG = this.ctx.createGain(); this.lullG.gain.value = 0; src.connect(this.lullG).connect(this.master); } catch (e) { this.lullG = null; }
+    // desbloqueia os áudios no primeiro toque (celular bloqueia play() fora de toque)
+    this.lull.preload = 'auto'; this.moEl = new Audio('dlc/audio/moura.mp3'); this.moEl.preload = 'auto';
+    [this.bg, this.near].forEach(a => a.play().catch(() => {}));
+    [this.lull, this.moEl].forEach(a => { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); });
     this.drone();
   },
   tone(f, d = 0.1, v = 0.1, type = 'sine') { const c = this.ctx; if (!c) return; const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, c.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + d); o.connect(g).connect(this.master); o.start(); o.stop(c.currentTime + d + 0.02); },
@@ -460,7 +464,7 @@ const AU = {
   pickup() { this.tone(520, 0.1, 0.12, 'square'); setTimeout(() => this.tone(780, 0.14, 0.1, 'square'), 90); this.burst(0.15, 'highpass', 3000, 0.15); },
   locked() { this.tone(110, 0.15, 0.2, 'square'); this.burst(0.12, 'bandpass', 900, 0.3); },
   drone() { const c = this.ctx; if (!c || this.dr) return; const g = c.createGain(); g.gain.value = 0.05; const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 220; [41, 55.2, 61.7].forEach(f => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(fl); o.start(); }); fl.connect(g).connect(this.master); this.dr = g; },
-  moura() { const c = this.ctx; if (!c || !this.bufs.moura) return; const s = c.createBufferSource(); s.buffer = this.bufs.moura; const g = c.createGain(); g.gain.value = 1.9; s.connect(g).connect(c.destination); s.start(); },
+  moura() { const c = this.ctx; if (c && c.state !== 'running') c.resume(); if (!c || !this.bufs.moura) { if (this.moEl) { this.moEl.currentTime = 0; this.moEl.volume = 1; this.moEl.play().catch(() => {}); } return; } const s = c.createBufferSource(); s.buffer = this.bufs.moura; const g = c.createGain(); g.gain.value = 1.9; s.connect(g).connect(c.destination); s.start(); },
   jump() { const c = this.ctx; if (!c) return; if (this.bufs.jump) { const s = c.createBufferSource(); s.buffer = this.bufs.jump; const g = c.createGain(); g.gain.value = 1.6; s.connect(g).connect(c.destination); s.start(); } this.burst(1.6, 'lowpass', 3000, 0.9); this.tone(80, 1.2, 0.8, 'sawtooth'); },
   // música de fundo <-> música do monstro (k = 0: fundo, k = 1: monstro)
   mix(k, base = 0.5) {
@@ -472,7 +476,7 @@ const AU = {
     if (bv > 0.01 && this.bg && this.bg.paused) this.bg.play().catch(() => {});
   },
   setNear(v) { if (!this.ctx) return; if (this.nearG) { this.nearG.gain.setTargetAtTime(v, this.ctx.currentTime, 0.25); } else this.near.volume = clamp(v, 0, 1); if (v > 0.01 && this.near.paused) this.near.play().catch(() => {}); },
-  lullaby(on) { if (!this.lull) return; if (on) { this.lull.currentTime = 0; this.lull.play().catch(() => {}); if (this.lullG) this.lullG.gain.setTargetAtTime(0.5, this.ctx.currentTime, 0.4); } else if (this.lullG) { this.lullG.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4); setTimeout(() => this.lull.pause(), 1500); } else this.lull.pause(); },
+  lullaby(on) { if (!this.lull) return; clearTimeout(this.lullT); if (on) { if (this.ctx.state !== 'running') this.ctx.resume(); this.lull.currentTime = 0; this.lull.play().catch(() => {}); if (this.lullG) { this.lullG.gain.cancelScheduledValues(this.ctx.currentTime); this.lullG.gain.setValueAtTime(0.55, this.ctx.currentTime); } } else if (this.lullG) { this.lullG.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4); clearTimeout(this.lullT); this.lullT = setTimeout(() => this.lull.pause(), 1500); } else this.lull.pause(); },
 };
 
 /* ---------- diálogo ---------- */
@@ -560,7 +564,7 @@ function spawnEnemyFar() {
 }
 function updateEnemy(dt) {
   if (!E.on) { AU.mix(0); staticAmt = Math.max(0, staticAmt - dt); flick = 1; return; }
-  E.spd = Math.min(2.25, 1.45 + S.posters.size * 0.17);
+  E.spd = Math.min(2.0, 1.3 + S.posters.size * 0.15);
   if (E.f !== P.f) {
     E.chaseT -= dt; AU.mix(0); staticAmt = Math.max(0, staticAmt - dt); flick = 1;
     if (E.chaseT <= 0) { const [ax, ay] = ARRIVE[P.f]; if (Math.hypot(P.x - ax, P.y - ay) < 3) E.chaseT = 1.5; else { E.f = P.f; E.x = ax; E.y = ay; E.path = []; AU.thud(); } }
@@ -623,7 +627,7 @@ function updateAim() {
   if (it && a.d < 1.7) AIM = { ...it, key: a.key };
   let bd = 1.35;
   for (const d of DOCS) { if (d.f !== P.f || S.docs.has(d.id)) continue; const dist = Math.hypot(d.x - P.x, d.y - P.y); if (dist > bd) continue; let da = Math.atan2(d.y - P.y, d.x - P.x) - P.a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) < 0.6 && (!AIM || dist < a.d)) { AIM = { t: 'doc', d }; bd = dist; } }
-  const label = !AIM ? '' : AIM.t === 'doc' ? 'Pegar documento' : AIM.t === 'poster' ? 'Pegar cartaz' : AIM.t === 'paint' ? 'Examinar quadro' : AIM.t === 'door' ? (S.open ? 'Sair' : 'Porta') : 'Examinar';
+  const label = !AIM ? '' : AIM.t === 'doc' ? 'Pegar documento' : AIM.t === 'poster' ? 'Pegar cartaz' : (AIM.t === 'paint' || AIM.t === 'deco' || AIM.t === 'giant') ? 'Examinar quadro' : AIM.t === 'door' ? (S.open ? 'Sair' : 'Porta') : 'Examinar';
   const pr = $('#prompt'), ab = $('#actB');
   if (label && G.controls) { if (IS_TOUCH) { ab.textContent = label.split(' ')[0]; ab.classList.add('show'); pr.classList.remove('show'); } else { pr.textContent = '[E] ' + label; pr.classList.add('show'); } }
   else { ab.classList.remove('show'); pr.classList.remove('show'); }
@@ -633,7 +637,7 @@ async function interact() {
   const it = AIM; G.controls = false; resetStick(); $('#actB').classList.remove('show');
   if (it.t === 'doc') {
     S.docs.add(it.d.id); AU.moura(); hudUpdate();
-    G.reading = true; setTimeout(() => { if (G.reading) AU.lullaby(true); }, 900);
+    G.reading = true; AU.lullaby(true);
     await showDoc(`${it.d.title}  (${S.docs.size}/5)`, it.d.body);
     G.reading = false; AU.lullaby(false);
     await checkOpen();
@@ -644,9 +648,11 @@ async function interact() {
     if (!E.on) { E.on = true; spawnEnemyFar(); AU.tone(880, 1.2, 0.12); AU.tone(1320, 1.4, 0.06); await sayP([{ who: '', text: 'Um sino. Bem baixinho. Vindo de dentro da casa.' }, { who: '???', text: 'Olha o churros...' }]); }
     await checkOpen();
   } else if (it.t === 'giant') {
-    await showDoc('O primeiro', 'Um quadro enorme, ocupando a parede inteira.\n\nNa plaquinha dourada: "O PRIMEIRO QUE RESPONDEU QUANDO ELE CHAMOU".', IMG_SRC.gigante);
+    if (S.paints.has('I')) await showDoc('O primeiro', 'Na plaquinha dourada: "O PRIMEIRO QUE RESPONDEU QUANDO ELE CHAMOU".', IMG_SRC.gigante);
+    else { await enterPainting({ id: 'I', img: 'gigante' }); return; }
   } else if (it.t === 'deco') {
-    await showDoc('Retrato', it.d.text, IMG_SRC[it.d.img]);
+    if (S.paints.has(it.d.mini)) await showDoc(it.d.title, 'Você já entrou nesse quadro.', IMG_SRC[it.d.img]);
+    else { await enterPainting({ id: it.d.mini, img: it.d.img }); return; }
   } else if (it.t === 'door') {
     if (S.open) { G.controls = true; return; }
     const fc = 5 - S.posters.size, fd = 5 - S.docs.size, parts = []; if (fc) parts.push(`${fc} cartaz${fc === 1 ? '' : 'es'}`); if (fd) parts.push(`${fd} documento${fd === 1 ? '' : 's'}`);
@@ -699,7 +705,7 @@ function win() {
     for (const line of ['Você sai pela porta da frente com os cartazes e os papéis.', 'Lá de dentro, alguém grita seu nome.\nCom a voz do seu pai.', 'Você não responde.']) { t.style.opacity = 0; await wait(500); t.textContent = line; t.style.opacity = 1; await wait(2600); }
     it.classList.remove('show');
     $('#winT').textContent = 'Você saiu.';
-    $('#winP').textContent = `Histórias descobertas nos quadros: ${S.paints.size}/4.` + (S.paints.size === 4 ? '\nAgora você sabe quem ele era.' : '\nOs quadros guardam o que aconteceu nesta casa.') + (S.deaths ? `\nVezes que ele te pegou: ${S.deaths}.` : '');
+    $('#winP').textContent = `Histórias descobertas nos quadros: ${S.paints.size}/9.` + (S.paints.size === 9 ? '\nAgora você sabe quem ele era.' : '\nOs quadros guardam o que aconteceu nesta casa.') + (S.deaths ? `\nVezes que ele te pegou: ${S.deaths}.` : '');
     $('#win').classList.add('show'); try { localStorage.setItem('requiem_fim', '1'); } catch (e) {}
   })();
 }
