@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   REQUIEM DO CHURRO — minijogos dos quadros (8-bit, história da família)
+   REQUIEM FOR CHURROS — minijogos dos quadros (8-bit, história da família)
    Usa o mesmo motor pixel do Hex Codex.
    ===================================================================== */
 const PW = 128, PH = 140, AY = 12;

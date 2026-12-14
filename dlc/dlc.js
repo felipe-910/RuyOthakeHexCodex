@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   REQUIEM DO CHURRO — DLC de Ruy Othake Project IV: Hex Codex
+   REQUIEM FOR CHURROS — DLC de Ruy Othake Project IV: Hex Codex
    Motor 3D retrô próprio (raycaster texturizado, estilo Wolfenstein/PS1)
    ===================================================================== */
 const $ = s => document.querySelector(s);
