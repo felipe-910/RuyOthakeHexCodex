@@ -304,18 +304,33 @@ function spritePiano() { const c = mkCanvas(64, 64), g = c.getContext('2d'); g.f
 function spriteChair() { const c = mkCanvas(64, 64), g = c.getContext('2d'); g.strokeStyle = '#3a2412'; g.lineWidth = 4; g.beginPath(); g.moveTo(16, 6); g.lineTo(18, 40); g.lineTo(46, 40); g.lineTo(44, 6); g.moveTo(18, 40); g.lineTo(14, 60); g.moveTo(46, 40); g.lineTo(50, 60); g.moveTo(10, 58); g.quadraticCurveTo(32, 66, 54, 58); g.stroke(); for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(20 + i * 8, 8); g.lineTo(21 + i * 8, 38); g.stroke(); } return c; }
 function spriteBed() { const c = mkCanvas(64, 64), g = c.getContext('2d'); g.fillStyle = '#3a2412'; g.fillRect(2, 20, 6, 44); g.fillRect(56, 34, 6, 30); g.fillStyle = '#8a8a9a'; g.fillRect(4, 38, 56, 16); g.fillStyle = '#c8c8d0'; g.fillRect(8, 34, 16, 8); g.fillStyle = '#3a4a7a'; g.fillRect(24, 36, 36, 18); return c; }
 function spriteBoxes() { const c = mkCanvas(64, 64), g = c.getContext('2d'); [[4, 30, 30, 34, '#8a6a3a'], [30, 22, 30, 42, '#7a5a30'], [14, 6, 28, 24, '#9a7a4a']].forEach(([x, y, w, h, col]) => { g.fillStyle = col; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x, y, w, 3); g.fillStyle = '#c8b080'; g.fillRect(x + w / 2 - 2, y, 4, h); }); return c; }
+function spriteWardrobe() {
+  const c = mkCanvas(64, 96), g = c.getContext('2d');
+  g.fillStyle = '#1e120a'; g.fillRect(4, 2, 56, 94);
+  g.fillStyle = '#4a2e1a'; g.fillRect(7, 8, 24, 82); g.fillRect(33, 8, 24, 82);
+  g.fillStyle = '#2e1c10'; g.fillRect(4, 2, 56, 6); g.fillRect(31, 8, 2, 82);
+  for (let y = 14; y < 84; y += 5) { g.fillStyle = '#140c06'; g.fillRect(10, y, 18, 2); g.fillRect(36, y, 18, 2); g.fillStyle = 'rgba(200,150,90,.18)'; g.fillRect(10, y + 2, 18, 1); g.fillRect(36, y + 2, 18, 1); }
+  g.fillStyle = '#c8a040'; g.fillRect(27, 46, 2, 5); g.fillRect(35, 46, 2, 5);
+  g.fillStyle = '#120a05'; g.fillRect(6, 90, 6, 6); g.fillRect(52, 90, 6, 6);
+  stains(g, 64, 96, 3, 'rgba(0,0,0,.35)'); noiseFill(g, 64, 96, 260, '#000', 0.2);
+  return c;
+}
 const SPR = [];
 function setupSprites() {
-  TEX.cart = toTex(spriteCart()); TEX.piano = toTex(spritePiano()); TEX.chair = toTex(spriteChair()); TEX.bed = toTex(spriteBed());
+  TEX.cart = toTex(spriteCart()); TEX.piano = toTex(spritePiano()); TEX.chair = toTex(spriteChair()); TEX.bed = toTex(spriteBed()); TEX.ward = toTex(spriteWardrobe());
   TEX.enemy = IMG.inimigo ? toTex((() => { const c = mkCanvas(IMG.inimigo.width, IMG.inimigo.height); c.getContext('2d').drawImage(IMG.inimigo, 0, 0); return c; })()) : null;
   SPR.length = 0;
   TEX.boxes = toTex(spriteBoxes());
   const growSpr = () => SPR.forEach(s => { [s.x, s.y] = NP(s.f, s.x, s.y); }); TEX.doc = toTex(spriteDoc()); TEX.arrow = toTex(spriteArrow());
-  SPR.push({ x: 3.0, y: 11.6, tex: TEX.cart, h: 0.62, r: 0.35, f: 0 }, { x: 7.6, y: 1.5, tex: TEX.piano, h: 0.7, r: 0.4, f: 0 }, { x: 12.4, y: 1.8, tex: TEX.chair, h: 0.62, r: 0.3, f: 0 },
-    { x: 1.6, y: 4.5, tex: TEX.bed, h: 0.55, r: 0.4, f: 0 }, { x: 19.8, y: 1.6, tex: TEX.bed, h: 0.55, r: 0.4, f: 0 }, { x: 15.6, y: 13.4, tex: TEX.chair, h: 0.62, r: 0.3, f: 0 },
-    { x: 1.6, y: 3.6, tex: TEX.bed, h: 0.55, r: 0.4, f: 1 }, { x: 11.5, y: 1.7, tex: TEX.chair, h: 0.62, r: 0.3, f: 1 }, { x: 2.0, y: 11.8, tex: TEX.boxes, h: 0.55, r: 0.4, f: 1 }, { x: 19.6, y: 12.0, tex: TEX.boxes, h: 0.55, r: 0.4, f: 1 }, { x: 18.5, y: 3.5, tex: TEX.cart, h: 0.55, r: 0.35, f: 1 });
+  SPR.push({ x: 3.0, y: 11.6, tex: TEX.cart, h: 0.62, r: 0.35, f: 0 }, { x: 7.6, y: 1.5, tex: TEX.piano, h: 0.7, r: 0.4, f: 0, piano: 1 }, { x: 12.4, y: 1.8, tex: TEX.chair, h: 0.62, r: 0.3, f: 0 },
+    { x: 1.6, y: 4.5, tex: TEX.bed, h: 0.55, r: 0.4, f: 0, hide: 'b' }, { x: 19.8, y: 1.6, tex: TEX.bed, h: 0.55, r: 0.4, f: 0, hide: 'b' }, { x: 15.6, y: 13.4, tex: TEX.chair, h: 0.62, r: 0.3, f: 0 },
+    { x: 1.6, y: 3.6, tex: TEX.bed, h: 0.55, r: 0.4, f: 1, hide: 'b' }, { x: 11.5, y: 1.7, tex: TEX.chair, h: 0.62, r: 0.3, f: 1 }, { x: 2.0, y: 11.8, tex: TEX.boxes, h: 0.55, r: 0.4, f: 1 }, { x: 19.6, y: 12.0, tex: TEX.boxes, h: 0.55, r: 0.4, f: 1 }, { x: 18.5, y: 3.5, tex: TEX.cart, h: 0.55, r: 0.35, f: 1 });
+  // armários (esconderijos)
+  for (const [f, x, y] of [[0, 5.4, 4.6], [0, 15.6, 1.5], [0, 6.6, 14.4], [0, 20.4, 10.6], [0, 8.6, 7.35], [1, 7.5, 1.5], [1, 6.5, 12.3], [1, 20.4, 1.5], [1, 20.5, 6.35]])
+    SPR.push({ x, y, tex: TEX.ward, h: 0.98, r: 0.38, f, hide: 'w' });
   growSpr();
 }
+const HIDES = () => SPR.filter(s => s.hide);
 
 /* ---------- renderizador ---------- */
 const cv = $('#view'), ctx = cv.getContext('2d');
@@ -398,9 +413,10 @@ function render() {
   }
   // sprites
   sbuf.fill(1e9);
-  const list = SPR.filter(s => s.f === P.f);
+  const list = SPR.filter(s => s.f === P.f && !(G.hiding && G.hiding.s === s));
+  if (S.trueStage === 1 && P.f === 0) { const pn = SPR.find(s => s.piano); list.push({ x: pn.x, y: pn.y, tex: TEX.arrow, h: 0.14, z: 0.86 + Math.sin(G.t * 5) * 0.04, glow: 1 }); }
   for (const d of DOCS) if (d.f === P.f && !S.docs.has(d.id)) { list.push({ x: d.x, y: d.y, tex: TEX.doc, h: 0.5, minL: 0.32 }); if (d.arrow) list.push({ x: d.x, y: d.y, tex: TEX.arrow, h: 0.14, z: 0.62 + Math.sin(G.t * 5) * 0.04, glow: 1 }); }
-  if (E.on && TEX.enemy && !E.hidden && E.f === P.f) list.push({ x: E.x, y: E.y, tex: TEX.enemy, h: 0.92, z: 0.05 + Math.sin(G.t * 9) * 0.015, enemy: 1 });
+  if (E.on && TEX.enemy && !E.hidden && E.f === P.f && !(E.fade < 1 && Math.random() > E.fade)) list.push({ x: E.x, y: E.y, tex: TEX.enemy, h: 0.92, z: 0.05 + Math.sin(G.t * 9) * 0.015, enemy: 1 });
   const invDet = 1 / (plx * dy - dx * ply);
   list.forEach(s => { const rx = s.x - P.x, ry = s.y - P.y; s.d = rx * dx + ry * dy; s.cx = (rx * plx + ry * ply) / (PLANE * PLANE); });
   list.sort((a, b) => b.d - a.d);
@@ -575,25 +591,67 @@ function spawnEnemyFar() {
   for (const s of SPAWNS[P.f]) { const d = Math.hypot(s[0] - P.x, s[1] - P.y); if (d > bd) { bd = d; best = s; } }
   E.x = best[0]; E.y = best[1]; E.path = []; E.pt = 0;
 }
+function resetEnemyMind() { E.mode = 'hunt'; E.goal = null; E.sniff = 0; E.sawHide = false; E.lk = null; E.fade = 1; E.calm = false; }
+resetEnemyMind();
+// procura/vaga: escolhe um lugar para ir (às vezes perto do esconderijo onde você está)
+function pickWander(away) {
+  const h = G.hiding;
+  if (away) { const L = SPAWNS[E.f].filter(s => Math.hypot(s[0] - P.x, s[1] - P.y) > 6); if (L.length) { const s = L[(Math.random() * L.length) | 0]; E.goal = [s[0], s[1], 0]; return; } }
+  if (h && h.s.f === E.f && !E.sniffed && Math.random() < 0.45) { const a = Math.atan2(E.y - h.s.y, E.x - h.s.x); for (const k of [0, 0.8, -0.8, 1.6, -1.6, 3.1]) { const gx = h.s.x + Math.cos(a + k) * 1.5, gy = h.s.y + Math.sin(a + k) * 1.5; if (!solid(gx | 0, gy | 0)) { E.goal = [gx, gy, 1]; return; } } }
+  const L = SPAWNS[E.f], s = L[(Math.random() * L.length) | 0]; E.goal = [s[0], s[1], 0];
+}
+function stepTo(tx, ty, dt, spd) { const ang = Math.atan2(ty - E.y, tx - E.x), sp = spd * dt; const nx = E.x + Math.cos(ang) * sp, ny = E.y + Math.sin(ang) * sp; if (!solid(nx | 0, E.y | 0)) E.x = nx; if (!solid(E.x | 0, ny | 0)) E.y = ny; }
+function followPath(gx, gy, dt, spd) {
+  E.pt -= dt; if (E.pt <= 0 || !E.path.length) { E.pt = 0.4; E.path = bfs(E.x | 0, E.y | 0, gx | 0, gy | 0); }
+  let tx, ty;
+  if (E.path.length) { [tx, ty] = E.path[0]; if (Math.hypot(tx - E.x, ty - E.y) < 0.15) { E.path.shift(); if (E.path.length) [tx, ty] = E.path[0]; else { tx = gx; ty = gy; } } }
+  else { tx = gx; ty = gy; }
+  stepTo(tx, ty, dt, spd);
+}
 function updateEnemy(dt) {
-  if (!E.on) { AU.mix(0); staticAmt = Math.max(0, staticAmt - dt); flick = 1; return; }
+  if (!E.on || E.calm) { AU.mix(0, E.calm ? 0 : 0.5); staticAmt = Math.max(0, staticAmt - dt); flick = 1; return; }
   E.spd = Math.min(2.0, 1.3 + S.posters.size * 0.15);
   if (E.f !== P.f) {
-    E.chaseT -= dt; AU.mix(0); staticAmt = Math.max(0, staticAmt - dt); flick = 1;
-    if (E.chaseT <= 0) { const [ax, ay] = ARRIVE[P.f]; if (Math.hypot(P.x - ax, P.y - ay) < 3) E.chaseT = 1.5; else { E.f = P.f; E.x = ax; E.y = ay; E.path = []; AU.thud(); } }
+    AU.mix(0); staticAmt = Math.max(0, staticAmt - dt); flick = 1;
+    if (E.mode !== 'hunt') { E.wanderT -= dt; if (E.wanderT <= 0) { E.mode = 'hunt'; E.chaseT = 6; } return; }
+    E.chaseT -= dt;
+    if (E.chaseT <= 0) { const [ax, ay] = ARRIVE[P.f]; if (Math.hypot(P.x - ax, P.y - ay) < 3 || G.hiding) E.chaseT = 1.5; else { E.f = P.f; E.x = ax; E.y = ay; E.path = []; AU.thud(); } }
     return;
   }
-  const d = Math.hypot(P.x - E.x, P.y - E.y), see = los(E.x, E.y, P.x, P.y);
-  let tx, ty;
-  if (see) { tx = P.x; ty = P.y; E.path = []; }
-  else { E.pt -= dt; if (E.pt <= 0 || !E.path.length) { E.pt = 0.35; E.path = bfs(E.x | 0, E.y | 0, P.x | 0, P.y | 0); } if (E.path.length) { [tx, ty] = E.path[0]; if (Math.hypot(tx - E.x, ty - E.y) < 0.15) { E.path.shift(); if (E.path.length) [tx, ty] = E.path[0]; } } }
-  if (tx != null) { const ang = Math.atan2(ty - E.y, tx - E.x), sp = E.spd * dt; const nx = E.x + Math.cos(ang) * sp, ny = E.y + Math.sin(ang) * sp; if (!solid(nx | 0, E.y | 0)) E.x = nx; if (!solid(E.x | 0, ny | 0)) E.y = ny; }
+  const d = Math.hypot(P.x - E.x, P.y - E.y), losOK = los(E.x, E.y, P.x, P.y);
+  const see = losOK && !(G.hiding && !E.sawHide);
+  if (see) { E.lk = [P.x, P.y]; if (E.mode !== 'hunt') { E.mode = 'hunt'; E.path = []; E.sniff = 0; } }
+  if (E.mode === 'hunt' && G.hiding && !E.sawHide) {
+    // perdeu você de vista: vai até onde te viu por último e depois vaga pela casa
+    E.mode = 'search'; E.path = []; E.goal = E.lk ? [E.lk[0], E.lk[1], 0] : null; if (!E.goal) pickWander();
+  }
+  if (E.mode === 'wander' && !G.hiding) { E.wanderT -= dt; if (E.wanderT <= 0) { E.mode = 'hunt'; E.path = []; } }
+  if (E.sniff > 0) { E.sniff -= dt; if (Math.random() < dt * 1.5) AU.burst(0.25, 'bandpass', 500 + Math.random() * 300, 0.12); }
+  else if (E.mode === 'hunt') {
+    if (see) { E.path = []; stepTo(P.x, P.y, dt, E.spd); }
+    else followPath(P.x, P.y, dt, E.spd);
+  } else {
+    if (!E.goal) { pickWander(); E.goalT = 0; }
+    E.goalT = (E.goalT || 0) + dt; if (E.goalT > 10) { pickWander(); E.goalT = 0; }
+    const [gx, gy, check] = E.goal;
+    if (d > 3.5) E.sniffed = false;
+    const tooClose = G.hiding && !E.sawHide && d < 1.35 && !E.sniffed;
+    if (Math.hypot(gx - E.x, gy - E.y) < 0.4 || tooClose) {
+      if (E.mode === 'search') { E.mode = 'wander'; E.wanderT = rnd(14, 20); }
+      const sniffHere = G.hiding && (check || tooClose || d < 2.2);
+      E.sniff = sniffHere ? rnd(2.2, 3.2) : rnd(0.4, 1.2); E.path = []; E.goalT = 0;
+      if (sniffHere) { E.sniffed = true; pickWander(true); } else E.goal = null;
+    } else followPath(gx, gy, dt, E.spd * 0.72);
+  }
+  // escondido com ele do lado
+  if (G.hiding && !E.sawHide && d < 2.2) G.hiding.close = true;
   // áudio e tensão
   const near = clamp(1 - (d - 1) / 8, 0, 1);
   AU.mix(clamp((8 - d) / 4, 0, 1));
   staticAmt += ((see && d < 7 ? clamp(1 - d / 7, 0, 1) * 0.22 : near * 0.05) - staticAmt) * Math.min(1, dt * 3);
   flick = see && d < 5 ? (Math.random() < 0.15 ? 0.35 : 1) : 1;
-  if (d < 0.5 && P.inv <= 0) jumpscare();
+  if (G.hiding) { G.hiding.hb -= dt; if (d < 6 && G.hiding.hb <= 0) { G.hiding.hb = 0.35 + d * 0.12; AU.tone(52, 0.12, 0.35 * (1 - d / 6) + 0.05); setTimeout(() => AU.tone(48, 0.1, 0.25 * (1 - d / 6) + 0.04), 140); } }
+  if (G.hiding ? (E.sawHide && d < 0.9) : d < 0.5) { if (P.inv <= 0) jumpscare(); }
 }
 
 /* ---------- jogador ---------- */
@@ -604,6 +662,7 @@ function updatePlayer(dt) {
   const k = input.keys;
   if (k.arrowleft && !MINI_ON()) P.a -= 2.4 * dt; if (k.arrowright && !MINI_ON()) P.a += 2.4 * dt;
   if (k.r || k.pageup) lookPitch(-160 * dt); if (k.f || k.pagedown) lookPitch(160 * dt);
+  if (G.hiding) { P.moving = false; return; }
   let mf = -(input.jy || 0) - input.ky, ms = (input.jx || 0) + ((k.d ? 1 : 0) - (k.a ? 1 : 0));
   const m = Math.hypot(mf, ms); if (m > 1) { mf /= m; ms /= m; }
   P.moving = m > 0.12;
@@ -627,7 +686,7 @@ async function changeFloor(to) {
   G.changing = true; G.controls = false; resetStick();
   for (let i = 0; i < 5; i++) { AU.step(); await wait(110); }
   const fl = $('#flash'); fl.style.transition = 'none'; fl.style.background = '#000'; fl.style.opacity = 1; await wait(250);
-  setFloor(to); const [ax, ay] = ARRIVE[to]; P.x = ax; P.y = ay; P.a = 0;
+  setFloor(to); if (to === 1) ach('andar'); const [ax, ay] = ARRIVE[to]; P.x = ax; P.y = ay; P.a = 0;
   if (E.on && E.f !== to) E.chaseT = 7 + Math.random() * 3;
   hudUpdate(); await wait(150); fl.style.transition = ''; fl.style.opacity = 0; setTimeout(() => { fl.style.background = '#fff'; }, 450);
   G.changing = false; if (G.mode === 'play' && !G.dialog && !G.ui) G.controls = true;
@@ -640,23 +699,29 @@ function updateAim() {
   const it = INTER[a.key];
   if (it && a.d < 1.7) AIM = { ...it, key: a.key };
   let bd = 1.35;
-  for (const d of DOCS) { if (d.f !== P.f || S.docs.has(d.id)) continue; const dist = Math.hypot(d.x - P.x, d.y - P.y); if (dist > bd) continue; let da = Math.atan2(d.y - P.y, d.x - P.x) - P.a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) < 0.6 && (!AIM || dist < a.d)) { AIM = { t: 'doc', d }; bd = dist; } }
-  const label = !AIM ? '' : AIM.t === 'doc' ? 'Pegar documento' : AIM.t === 'poster' ? 'Pegar cartaz' : (AIM.t === 'paint' || AIM.t === 'deco' || AIM.t === 'giant') ? 'Examinar quadro' : AIM.t === 'door' ? (S.open ? 'Sair' : 'Porta') : 'Examinar';
+  const facing = (x, y, maxD) => { const dist = Math.hypot(x - P.x, y - P.y); if (dist > maxD) return -1; let da = Math.atan2(y - P.y, x - P.x) - P.a; da = Math.atan2(Math.sin(da), Math.cos(da)); return Math.abs(da) < 0.6 ? dist : -1; };
+  for (const d of DOCS) { if (d.f !== P.f || S.docs.has(d.id)) continue; const dist = facing(d.x, d.y, bd); if (dist >= 0 && (!AIM || dist < a.d)) { AIM = { t: 'doc', d }; bd = dist; } }
+  for (const s of SPR) { if (s.f !== P.f || !(s.hide || (s.piano && S.trueStage === 1))) continue; const dist = facing(s.x, s.y, 1.3); if (dist >= 0 && (!AIM || dist < (AIM.t === 'doc' ? bd : a.d))) AIM = s.piano ? { t: 'piano' } : { t: 'hide', s }; }
+  if (G.hiding) AIM = { t: 'unhide' };
+  const label = !AIM ? '' : AIM.t === 'doc' ? 'Pegar documento' : AIM.t === 'poster' ? 'Pegar cartaz' : (AIM.t === 'paint' || AIM.t === 'deco' || AIM.t === 'giant') ? 'Examinar quadro' : AIM.t === 'door' ? (S.open ? 'Sair' : 'Porta') : AIM.t === 'hide' ? (AIM.s.hide === 'w' ? 'Esconder no armário' : 'Esconder debaixo da cama') : AIM.t === 'unhide' ? 'Sair do esconderijo' : AIM.t === 'piano' ? 'Tocar a canção' : 'Examinar';
   const pr = $('#prompt'), ab = $('#actB');
   if (label && G.controls) { if (IS_TOUCH) { ab.textContent = label.split(' ')[0]; ab.classList.add('show'); pr.classList.remove('show'); } else { pr.textContent = '[E] ' + label; pr.classList.add('show'); } }
   else { ab.classList.remove('show'); pr.classList.remove('show'); }
 }
 async function interact() {
   if (!AIM) return;
+  if (AIM.t === 'hide') return hide(AIM.s);
+  if (AIM.t === 'unhide') return unhide();
+  if (AIM.t === 'piano') return playPiano();
   const it = AIM; G.controls = false; resetStick(); $('#actB').classList.remove('show');
   if (it.t === 'doc') {
-    S.docs.add(it.d.id); AU.moura(); hudUpdate();
+    S.docs.add(it.d.id); AU.moura(); hudUpdate(); if (S.docs.size === 5) setTimeout(() => ach('moura'), 1500);
     G.reading = true; AU.lullaby(true);
     await showDoc(`${it.d.title}  (${S.docs.size}/5)`, it.d.body);
     G.reading = false; AU.lullaby(false);
     await checkOpen();
   } else if (it.t === 'poster') {
-    S.posters.add(it.p.id); bakePoster(it.p); AU.pickup(); AU.burst(0.3, 'highpass', 1800, 0.25);
+    S.posters.add(it.p.id); bakePoster(it.p); AU.pickup(); AU.burst(0.3, 'highpass', 1800, 0.25); if (S.posters.size === 5) ach('cartazes');
     hudUpdate();
     await showDoc(`Cartaz ${S.posters.size} de 5`, S.posters.size === 1 ? 'Você arranca o cartaz da parede.\n\nEm algum lugar da casa, um sino toca.' : 'Você arranca o cartaz da parede.', IMG_SRC['c' + it.p.id]);
     if (!E.on) { E.on = true; spawnEnemyFar(); AU.tone(880, 1.2, 0.12); AU.tone(1320, 1.4, 0.06); await sayP([{ who: '', text: 'Um sino. Bem baixinho. Vindo de dentro da casa.' }, { who: '???', text: 'Olha o churros...' }]); }
@@ -677,6 +742,26 @@ async function interact() {
   }
   G.controls = true;
 }
+/* ---------- esconderijos ---------- */
+function hide(s) {
+  if (G.hiding) return;
+  const sawHide = E.on && E.f === P.f && !E.calm && los(E.x, E.y, P.x, P.y) && Math.hypot(E.x - P.x, E.y - P.y) < 8;
+  G.hiding = { s, px: P.x, py: P.y, pa: P.a, hb: 0, close: false, wasHunted: E.on && E.f === P.f && E.mode === 'hunt' && Math.hypot(E.x - P.x, E.y - P.y) < 12 };
+  E.sawHide = sawHide;
+  P.x = s.x; P.y = s.y;
+  { let best = P.a + Math.PI, bd = -1; for (let k = 0; k < 8; k++) { const ang = k * Math.PI / 4; let t = 0.3; while (t < 7 && !solid((s.x + Math.cos(ang) * t) | 0, (s.y + Math.sin(ang) * t) | 0)) t += 0.1; if (t > bd) { bd = t; best = ang; } } P.a = best; } P.pitch = s.hide === 'b' ? -12 : 0; P.moving = false; resetStick();
+  AU.burst(0.25, 'lowpass', 600, 0.35); AU.tone(90, 0.2, 0.15);
+  const v = $('#hideV'); v.className = 'show ' + (s.hide === 'w' ? 'ward' : 'bed');
+  S.hides = (S.hides || 0) + 1;
+}
+function unhide() {
+  const h = G.hiding; if (!h) return;
+  G.hiding = null; $('#hideV').className = '';
+  P.x = h.px; P.y = h.py; P.a = h.pa; P.pitch = 0;
+  AU.burst(0.25, 'lowpass', 700, 0.3);
+  if (!E.sawHide && E.on) { if (h.close) ach('respira'); if (h.wasHunted && E.mode !== 'hunt') ach('despistou'); }
+  E.sawHide = false;
+}
 async function enterPainting(p) {
   AU.static(0.5, 0.3); $('#flash').style.opacity = 0.7; setTimeout(() => $('#flash').style.opacity = 0, 120);
   const saveOn = E.on; E.hidden = true; AU.mix(0, 0);
@@ -684,6 +769,7 @@ async function enterPainting(p) {
   await MINI.run(p.id);
   AU.lullaby(false); document.body.classList.remove('mg'); G.mode = 'play'; resetStick();
   S.paints.add(p.id); E.hidden = false;
+  if (p.id === 'E') ach('costas'); if (p.id === 'H') ach('kowalski'); if (S.paints.size >= 6) ach('quadros');
   // o inimigo não aparece colado em você ao sair do quadro
   if (saveOn && Math.hypot(E.x - P.x, E.y - P.y) < 5) spawnEnemyFar();
   P.inv = 2; hudUpdate(); G.controls = true;
@@ -693,35 +779,145 @@ async function enterPainting(p) {
 function hudUpdate() {
   $('#cnt').textContent = `CARTAZES ${S.posters.size}/5 · DOCUMENTOS ${S.docs.size}/5`;
   const rem = POSTERS.filter(p => !S.posters.has(p.id)).concat(DOCS.filter(d => !S.docs.has(d.id))), up = rem.filter(p => p.f === 1).length, down = rem.length - up;
-  $('#obj').textContent = S.open ? (P.f === 1 ? 'Desça e saia pela porta da frente!' : 'Saia pela porta da frente!') : (S.posters.size + S.docs.size) === 0 ? 'Leia o bilhete na mesa' : (P.f === 0 && !down) ? 'O que falta está lá em cima' : (P.f === 1 && !up) ? 'O que falta está lá embaixo' : 'Encontre os cartazes e os documentos (a casa tem dois andares)';
+  $('#obj').textContent = S.trueStage === 1 ? (P.f === 1 ? 'Desça e toque a canção no piano da sala' : 'Toque a canção de ninar no piano da sala') : S.trueStage === 2 ? '' : S.open ? (P.f === 1 ? 'Desça e saia pela porta da frente!' : 'Saia pela porta da frente!') + (S.paints.size < 6 ? ` (quadros vistos: ${S.paints.size}/6)` : '') : (S.posters.size + S.docs.size) === 0 ? 'Leia o bilhete na mesa' : (P.f === 0 && !down) ? 'O que falta está lá em cima' : (P.f === 1 && !up) ? 'O que falta está lá embaixo' : 'Encontre os cartazes e os documentos (a casa tem dois andares)';
 }
 async function jumpscare() {
   if (G.mode !== 'play') return;
+  const seenHiding = !!(G.hiding && E.sawHide);
+  if (G.hiding) { G.hiding = null; $('#hideV').className = ''; }
   G.mode = 'dead'; G.controls = false; resetStick(); AU.mix(0, 0); S.deaths++;
   if (document.pointerLockElement) document.exitPointerLock();
   $('#jump').classList.add('show'); AU.jump(); if (navigator.vibrate) navigator.vibrate([300, 60, 400, 60, 300]);
   await wait(1700);
   $('#jump').classList.remove('show');
-  $('#overP').textContent = `Cartazes: ${S.posters.size}/5 · Documentos: ${S.docs.size}/5. Você mantém o que já pegou.`;
+  $('#overP').textContent = (seenHiding ? 'Ele te viu entrando no esconderijo.\n' : '') + `Cartazes: ${S.posters.size}/5 · Documentos: ${S.docs.size}/5. Você mantém o que já pegou.`;
   $('#over').classList.add('show'); document.body.classList.remove('play');
+  ach('pego');
 }
 function respawn() {
   $('#over').classList.remove('show'); document.body.classList.add('play');
-  setFloor(0); [P.x, P.y] = SPAWN_P; P.a = -Math.PI / 2; P.inv = 4; P.pitch = 0; spawnEnemyFar(); staticAmt = 0;
+  setFloor(0); [P.x, P.y] = SPAWN_P; P.a = -Math.PI / 2; P.inv = 4; P.pitch = 0; spawnEnemyFar(); resetEnemyMind(); staticAmt = 0;
   G.mode = 'play'; G.controls = true; hudUpdate();
+}
+async function introLines(lines, hold = 2600) {
+  const it = $('#intro'), t = $('#introT'); it.classList.add('show');
+  for (const line of lines) { t.style.opacity = 0; await wait(500); t.textContent = line; t.style.opacity = 1; await wait(line.length > 70 ? hold + 1200 : hold); }
+  it.classList.remove('show');
+}
+function endAchievements() {
+  ach('saiu'); if (!S.deaths) ach('intocavel'); if (G.t - S.t0 < 600) ach('rapido');
+  try { localStorage.setItem('requiem_fim', '1'); } catch (e) {}
 }
 function win() {
   if (G.mode !== 'play') return;
+  if (S.paints.size >= 6 && !S.trueStage) return trueEndStart();
   G.mode = 'won'; G.controls = false; AU.mix(0, 0); resetStick(); if (document.pointerLockElement) document.exitPointerLock();
   document.body.classList.remove('play');
   (async () => {
-    const it = $('#intro'), t = $('#introT'); it.classList.add('show');
-    for (const line of ['Você sai pela porta da frente com os cartazes e os papéis.', 'Lá de dentro, alguém grita seu nome.\nCom a voz do seu pai.', 'Você não responde.']) { t.style.opacity = 0; await wait(500); t.textContent = line; t.style.opacity = 1; await wait(2600); }
-    it.classList.remove('show');
+    await introLines(['Você sai pela porta da frente com os cartazes e os papéis.', 'Lá de dentro, alguém grita seu nome.\nCom a voz do seu pai.', 'Você não responde.']);
     $('#winT').textContent = 'Você saiu.';
-    $('#winP').textContent = `Histórias descobertas nos quadros: ${S.paints.size}/6.` + (S.paints.size === 6 ? '\nAgora você sabe quem ele era.' : '\nOs quadros guardam o que aconteceu nesta casa.') + (S.deaths ? `\nVezes que ele te pegou: ${S.deaths}.` : '');
-    $('#win').classList.add('show'); try { localStorage.setItem('requiem_fim', '1'); } catch (e) {}
+    $('#winP').textContent = `Histórias descobertas nos quadros: ${S.paints.size}/6.\nOs quadros guardam quem ele era.\nVeja os 6 antes de sair para descobrir o final verdadeiro.` + (S.deaths ? `\nVezes que ele te pegou: ${S.deaths}.` : '');
+    $('#win').classList.add('show'); endAchievements();
   })();
+}
+
+/* ---------- final verdadeiro ---------- */
+async function trueEndStart() {
+  S.trueStage = 1; S.open = false; G.controls = false; resetStick();
+  P.y = DOOR_Y - 0.7; P.a = -Math.PI / 2; P.pitch = 0;
+  AU.thud(); AU.burst(0.6, 'lowpass', 400, 0.6); const fl = $('#flash'); fl.style.opacity = 0.6; setTimeout(() => fl.style.opacity = 0, 120);
+  hudUpdate();
+  await sayP([
+    { who: '', text: 'A porta bate sozinha, bem na sua frente.' },
+    { who: '???', text: 'Ó RECHEEE... a canção... cadê a canção...' },
+    { who: '', text: 'Você viu os seis quadros. Você sabe quem ele é.' },
+    { who: 'Reche', text: 'A música que ele cantava pro Júnior dormir. O piano da sala.' },
+  ]);
+  if (!E.on) { E.on = true; spawnEnemyFar(); }
+  resetEnemyMind(); G.controls = true;
+}
+async function playPiano() {
+  if (S.trueStage !== 1) return;
+  S.trueStage = 2; G.controls = false; resetStick(); hudUpdate();
+  E.calm = true; G.reading = true; AU.mix(0, 0); AU.lullaby(true); staticAmt = 0;
+  await sayP([{ who: '', text: 'Você toca a música que ele cantava pro Júnior dormir.' }, { who: '', text: 'Os passos param. Ele está bem atrás de você.' }]);
+  // ele aparece atrás do jogador
+  E.on = true; E.f = P.f; E.fade = 1;
+  const back = P.a + Math.PI; let ex = P.x + Math.cos(back) * 1.6, ey = P.y + Math.sin(back) * 1.6;
+  if (solid(ex | 0, ey | 0)) { ex = P.x + Math.cos(back + 0.7) * 1.3; ey = P.y + Math.sin(back + 0.7) * 1.3; }
+  if (solid(ex | 0, ey | 0)) { ex = P.x + Math.cos(P.a + 1.6) * 1.3; ey = P.y + Math.sin(P.a + 1.6) * 1.3; }
+  E.x = ex; E.y = ey; AU.static(0.4, 0.2);
+  // vira devagar para ele
+  const a0 = P.a; let da = Math.atan2(ey - P.y, ex - P.x) - a0; da = Math.atan2(Math.sin(da), Math.cos(da));
+  for (let i = 1; i <= 30; i++) { P.a = a0 + da * (i / 30) * (2 - i / 30); P.pitch = 0; await wait(40); }
+  await sayP([
+    { who: 'Senhor Versátil', text: 'Ó RECHEEE...' },
+    { who: '', text: 'Todo mundo que respondeu virou voz dentro dele. Ninguém nunca chamou ele de volta.' },
+    { who: 'Reche', text: 'Senhor Versátil.' },
+    { who: 'Senhor Versátil', text: '...Versátil?' },
+    { who: 'Reche', text: 'O senhor vendia churros. Dava de graça pra quem precisava.' },
+    { who: 'Reche', text: 'O Júnior guardou o seu boné. A Rosa lembrou do senhor até o fim.' },
+    { who: 'Senhor Versátil', text: 'Júnior... meu filhão.' },
+    { who: 'Senhor Versátil', text: 'Eu falei que ia voltar, né?' },
+    { who: '', text: 'Ele sorri. E, pela primeira vez, pisca.' },
+  ]);
+  for (let i = 0; i < 40; i++) { E.fade = 1 - i / 40; await wait(60); }
+  E.on = false; E.fade = 1;
+  const fl = $('#flash'); fl.style.opacity = 1; await wait(900);
+  G.mode = 'won'; document.body.classList.remove('play'); if (document.pointerLockElement) document.exitPointerLock();
+  fl.style.opacity = 0;
+  await introLines([
+    'Ele devolveu as vozes. Uma por uma.\nTrinta e uma.',
+    'Do outro lado da rua, o primeiro que respondeu\nabre os olhos depois de 26 anos.',
+    'Antes de sumir, o Senhor Versátil disse mais uma coisa:',
+    '"Naquela noite eu entrei no prédio atrás de uma menina.\nLaço amarelo. Ela ria.\nO nome dela é Clara."',
+    'Hex Codex.\n13 de outubro de 1998. 3 da manhã.',
+  ], 3000);
+  G.reading = false; AU.lullaby(false);
+  $('#winT').textContent = 'Final verdadeiro:\nDescansa.';
+  $('#winP').textContent = 'O Senhor Versátil finalmente descansou.\nA história da Clara continua na História 2: Hex Codex.' + (S.deaths ? `\nVezes que ele te pegou: ${S.deaths}.` : '\nEle nunca te pegou.');
+  $('#win').classList.add('show');
+  endAchievements(); ach('verdadeiro');
+}
+
+/* ---------- conquistas ---------- */
+const ACH = [
+  { id: 'pego', t: 'Ó RECHEEE', d: 'Seja pego pela primeira vez.' },
+  { id: 'andar', t: 'Lá em cima', d: 'Suba para o segundo andar.' },
+  { id: 'moura', t: 'O Moura, O Moura', d: 'Leia os 5 documentos.' },
+  { id: 'cartazes', t: 'Ninguém esquecido', d: 'Pegue os 5 cartazes de desaparecido.' },
+  { id: 'costas', t: 'Estou com dor nas costas', d: 'Entre no quadro do professor dos agentes.' },
+  { id: 'kowalski', t: 'Kowalski', d: 'Entre no quadro do Kowalski.' },
+  { id: 'quadros', t: 'Curador', d: 'Entre nos 6 quadros da casa.' },
+  { id: 'despistou', t: 'Esconde-esconde', d: 'Despiste o Churreiro se escondendo.' },
+  { id: 'respira', t: 'Prendeu a respiração', d: 'Fique escondido com ele bem do seu lado.' },
+  { id: 'saiu', t: 'Não respondi', d: 'Saia da casa.' },
+  { id: 'intocavel', t: 'Intocável', d: 'Saia da casa sem ser pego nenhuma vez.' },
+  { id: 'rapido', t: 'Por motivos maiores', d: 'Saia da casa em menos de 10 minutos.' },
+  { id: 'verdadeiro', t: 'Descansa', d: 'Descubra o final verdadeiro.', secret: 'Final secreto. Os quadros sabem o caminho.' },
+];
+function achGet() { try { return JSON.parse(localStorage.getItem('requiem_conq') || '{}'); } catch (e) { return {}; } }
+let achQ = [], achBusy = false;
+function ach(id) {
+  const got = achGet(); if (got[id]) return; const a = ACH.find(x => x.id === id); if (!a) return;
+  got[id] = Date.now(); try { localStorage.setItem('requiem_conq', JSON.stringify(got)); } catch (e) {}
+  achQ.push(a); if (!achBusy) achShow();
+}
+async function achShow() {
+  achBusy = true;
+  while (achQ.length) {
+    const a = achQ.shift(), el = $('#toast');
+    $('#toastT').textContent = a.t; el.classList.add('show');
+    if (AU.ctx) { AU.tone(660, 0.12, 0.08, 'square'); setTimeout(() => AU.tone(880, 0.12, 0.08, 'square'), 110); setTimeout(() => AU.tone(1320, 0.25, 0.07, 'square'), 220); }
+    await wait(2800); el.classList.remove('show'); await wait(400);
+  }
+  achBusy = false;
+}
+function achList() {
+  const got = achGet(), n = ACH.filter(a => got[a.id]).length;
+  $('#achN').textContent = `${n} de ${ACH.length}`;
+  $('#achL').innerHTML = ACH.map(a => { const on = !!got[a.id]; return `<li class="${on ? 'on' : ''}"><b>${on || !a.secret ? a.t : '???'}</b><span>${on ? a.d : (a.secret || a.d)}</span></li>`; }).join('');
+  $('#ach').classList.add('show');
 }
 async function startGame() {
   $('#title').classList.remove('show');
@@ -729,12 +925,13 @@ async function startGame() {
   AU.init();
   for (const line of ['2026. Rua de trás da Hex Codex.', 'A casa da família Versátil.\nAbandonada desde 2000.', 'Dizem que, de noite, alguém lá dentro\nchama as pessoas pelo nome.', 'Pegue os 5 cartazes e os 5 documentos.\nSaia pela porta da frente.\nE se ouvir seu nome… não responda.']) { t.style.opacity = 0; await wait(450); t.textContent = line; t.style.opacity = 1; await wait(line.length > 60 ? 3400 : 2400); }
   it.classList.remove('show');
-  S.posters.clear(); S.docs.clear(); S.paints.clear(); S.open = false; S.deaths = 0; E.on = false; E.hidden = false;
+  S.posters.clear(); S.docs.clear(); S.paints.clear(); S.open = false; S.deaths = 0; S.trueStage = 0; S.hides = 0; E.on = false; E.hidden = false; resetEnemyMind();
+  if (G.hiding) { G.hiding = null; $('#hideV').className = ''; } G.reading = false;
   bakeFaces();
   setFloor(0); [P.x, P.y] = SPAWN_P; P.a = -Math.PI / 2; P.inv = 0; P.pitch = 0;
   G.mode = 'play'; document.body.classList.add('play'); if (IS_TOUCH) document.body.classList.add('hint'); hudUpdate();
   await sayP([{ who: 'Reche', text: 'Que quadro é esse...' }, { who: 'Reche', text: 'Tem um bilhete ali na mesa.' }]);
-  G.controls = true;
+  G.controls = true; S.t0 = G.t;
   setTimeout(() => { if (!E.on && G.mode === 'play') { E.on = true; spawnEnemyFar(); AU.tone(880, 1.2, 0.1); } }, 60000);
 }
 
@@ -747,6 +944,8 @@ document.addEventListener('click', e => {
   if (a === 'fsY') { const d = document.documentElement; try { const r = (d.requestFullscreen || d.webkitRequestFullscreen).call(d); r && r.catch && r.catch(() => {}); } catch (er) {} $('#fsAsk').classList.remove('show'); fsNext && fsNext(); }
   if (a === 'fsN') { $('#fsAsk').classList.remove('show'); fsNext && fsNext(); }
   if (a === 'how') $('#how').classList.add('show');
+  if (a === 'ach') achList();
+  if (a === 'achX') $('#ach').classList.remove('show');
   if (a === 'howX') $('#how').classList.remove('show');
   if (a === 'resume') pause(false);
   if (a === 'retry') respawn();

@@ -93,3 +93,36 @@ body.mg #vhs{z-index:6}
 .hist .go{display:inline-block;text-decoration:none}
 .hist.h2 .soon{color:#e8dcc8}
 .hist.h2 .go{background:transparent;color:#e8c46a;border:1px solid #e8c46a;font-size:24px}
+
+/* esconderijo */
+#hideV{position:fixed;inset:0;z-index:3;pointer-events:none;display:none}
+#hideV.show{display:block}
+#hideV.ward .hv{position:absolute;inset:0;background:
+  linear-gradient(90deg,#0b0704 0 7%,transparent 7% 48.5%,#0b0704 48.5% 51.5%,transparent 51.5% 93%,#0b0704 93%),
+  repeating-linear-gradient(180deg,#120b06 0 17px,rgba(60,35,18,.9) 17px 20px,transparent 20px 40px);
+  box-shadow:inset 0 0 120px 40px #000}
+#hideV.bed .hv{position:absolute;inset:0;background:
+  linear-gradient(180deg,transparent 0 47%,#3a2414 47% 50%,rgba(0,0,0,.55) 50% 53%,transparent 53%),
+  repeating-linear-gradient(90deg,#0d0805 0 90px,#1c110a 90px 97px) top/100% 47% no-repeat,
+  linear-gradient(90deg,#0d0805 0 4%,transparent 4% 96%,#0d0805 96%),
+  linear-gradient(180deg,transparent 0 93%,#0d0805 93%);
+  box-shadow:inset 0 0 140px 50px #000}
+#hideV.bed::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 140px 50px #000}
+
+/* conquista (aviso) */
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-140%);display:flex;gap:12px;align-items:center;background:rgba(10,8,6,.94);border:1px solid #e8c46a;padding:8px 16px 8px 10px;z-index:45;transition:transform .35s;pointer-events:none;min-width:240px}
+#toast.show{transform:translate(-50%,0)}
+#toast .ti{width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:#e8c46a;color:#111;font-size:26px}
+#toast small{display:block;font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#a08a6a}
+#toast b{font-size:24px;color:#fff;font-weight:400}
+
+/* lista de conquistas */
+#achN{font-size:20px;color:#e8c46a;margin:-4px 0 10px}
+#achL{list-style:none;text-align:left}
+#achL li{display:flex;flex-direction:column;padding:7px 10px 7px 40px;border-bottom:1px solid #2a2018;position:relative;opacity:.5}
+#achL li::before{content:'🔒';position:absolute;left:10px;top:9px;font-size:16px;filter:grayscale(1)}
+#achL li.on{opacity:1}
+#achL li.on::before{content:'★';color:#e8c46a;font-size:22px;top:6px;filter:none}
+#achL b{font-size:22px;font-weight:400;color:#e8dcc8}
+#achL span{font-size:18px;color:#a8988a;line-height:1.05}
+#win h2{white-space:pre-line}
