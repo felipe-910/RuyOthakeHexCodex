@@ -666,7 +666,7 @@ async function sala13Act() {
   say([{ who: '', text: 'A cadeira de teste no meio dos televisores.' }]);
 }
 async function afterSubChase() {
-  F.subChaseDone = 1; CH.map = 'office'; chPut(19 * T, 12 * T); CH.state = 'patrol'; CH.cart = false; F.cartLanch = 1;
+  F.subChaseDone = 1; CH.map = 'office'; chPut(40, 280); CH.state = 'patrol'; CH.cart = false; F.cartLanch = 1;
   await sayP([{ who: '', text: 'Você bate a porta do subsolo. Do outro lado, o sino toca até parar.' }]);
   objective('volte para a sala de segurança');
 }
@@ -696,7 +696,7 @@ async function nathanAct() {
     ]);
     give('fita00');
     await sayP([{ who: 'Nathan', text: 'Cinco lembranças dele estão espalhadas pelo prédio. Uma caneca, uma fita, um bilhete, o crachá e uma foto. Junte o que conseguir.' }, { who: 'Nathan', text: 'E cuidado. Agora ele não vai mais só andar.' }]);
-    CH.on = true; if (CH.map !== 'office') { CH.map = 'office'; chPut(19 * T, 12 * T); } CH.state = 'patrol';
+    CH.on = true; if (CH.map !== 'office') { CH.map = 'office'; chPut(40, 280); } CH.state = 'patrol';
     memObjective(); setControls(true); checkpoint(); return;
   }
   if (has('gravador') && !F.truth) {
@@ -745,14 +745,15 @@ function onTapePrompt(st) {
 async function onTapeCut() {
   A.thud(); A.tapeHum(false); Voice.stop();
   G.mode = 'explore'; hud(true); G.blackout = true; F.cutDone = 1;
+  if (!G.open.includes('office:L')) G.open.push('office:L'); // nunca travar o final
   await sayP([{ who: '', text: 'A energia cai. Os televisores apagam. A fita para no meio.' }, { who: '', text: 'Lá em cima, o sino. Muito alto.' }]);
   objective('religue a energia: vá até a lanchonete'); setControls(true); checkpoint();
 }
 async function startBoss() {
   F.boss = 1; setControls(false); A.bell(0.4);
   CH.on = true; CH.map = 'office'; chPut(312, 176); CH.boss = true; CH.state = 'chase'; CH.cart = false; CH.valves = 0; CH.stun = 0;
-  G.open = G.open.filter(o => o !== 'office:L');
-  await sayP([{ who: '', text: 'A lanchonete está iluminada como em 1998. A fritadeira ferve. A porta bate atrás de você.' }, { who: 'Churreiro', text: 'Olha o churros! Quentinho! Ninguém compra mais...' }, { who: '', text: 'Atordoe ele e feche os três registros de gás.' }]);
+  if (!G.open.includes('office:L')) G.open.push('office:L');
+  await sayP([{ who: '', text: 'A lanchonete está iluminada como em 1998. A fritadeira ferve. A porta range atrás de você.' }, { who: 'Churreiro', text: 'Olha o churros! Quentinho! Ninguém compra mais...' }, { who: '', text: 'Atordoe ele e feche os três registros de gás.' }]);
   objective('feche os 3 registros de gás (0/3)'); setControls(true);
 }
 async function valveAct(n) {
@@ -992,7 +993,8 @@ function loadGame() {
   hideAll(); A.init(); Voice.unlock();
   F = s.F || {}; G.ch = s.ch; G.inv = s.inv; G.box = s.box; G.docs = s.docs; G.mem = s.mem; G.hp = Math.max(1, s.hp); G.ext = s.ext; G.open = s.open;
   Object.assign(CH, s.CH, { state: 'patrol', path: [], stun: 0, waitT: 2, boss: false, valves: 0 }); if (CH.map && MAPS[CH.map]) chPut(s.CH.x, s.CH.y);
-  if (F.boss) { F.boss = 0; F.v1 = F.v2 = F.v3 = 0; G.open = G.open.filter(o => o !== 'office:L'); G.open.push('office:L'); }
+  if (F.boss) { F.boss = 0; F.v1 = F.v2 = F.v3 = 0; }
+  if (F.cutDone && !G.open.includes('office:L')) G.open.push('office:L');
   G.blackout = !!(F.cutDone && !F.bossDone); G.hidden = null; G.invuln = 2; P.look = {};
   G.flashlight = s.map !== 'house'; G.tvOn = false; setClock(s.clock);
   loadMap(s.map, s.x, s.y, 'down');
