@@ -657,7 +657,8 @@ async function interact() {
     if (!E.on) { E.on = true; spawnEnemyFar(); AU.tone(880, 1.2, 0.12); AU.tone(1320, 1.4, 0.06); await sayP([{ who: '', text: 'Um sino. Bem baixinho. Vindo de dentro da casa.' }, { who: '???', text: 'Olha o churros...' }]); }
     await checkOpen();
   } else if (it.t === 'giant') {
-    await showDoc('O primeiro', 'Um quadro enorme, ocupando a parede inteira.\n\nNa plaquinha dourada: "O PRIMEIRO QUE RESPONDEU QUANDO ELE CHAMOU".', IMG_SRC.gigante);
+    if (S.paints.has('I')) await showDoc('O primeiro', 'Na plaquinha dourada: "O PRIMEIRO QUE RESPONDEU QUANDO ELE CHAMOU".', IMG_SRC.gigante);
+    else { await enterPainting({ id: 'I', img: 'gigante' }); return; }
   } else if (it.t === 'deco') {
     if (S.paints.has(it.d.mini)) await showDoc(it.d.title, 'Você já entrou nesse quadro.', IMG_SRC[it.d.img]);
     else { await enterPainting({ id: it.d.mini, img: it.d.img }); return; }
@@ -713,7 +714,7 @@ function win() {
     for (const line of ['Você sai pela porta da frente com os cartazes e os papéis.', 'Lá de dentro, alguém grita seu nome.\nCom a voz do seu pai.', 'Você não responde.']) { t.style.opacity = 0; await wait(500); t.textContent = line; t.style.opacity = 1; await wait(2600); }
     it.classList.remove('show');
     $('#winT').textContent = 'Você saiu.';
-    $('#winP').textContent = `Histórias descobertas nos quadros: ${S.paints.size}/5.` + (S.paints.size === 5 ? '\nAgora você sabe quem ele era.' : '\nOs quadros guardam o que aconteceu nesta casa.') + (S.deaths ? `\nVezes que ele te pegou: ${S.deaths}.` : '');
+    $('#winP').textContent = `Histórias descobertas nos quadros: ${S.paints.size}/6.` + (S.paints.size === 6 ? '\nAgora você sabe quem ele era.' : '\nOs quadros guardam o que aconteceu nesta casa.') + (S.deaths ? `\nVezes que ele te pegou: ${S.deaths}.` : '');
     $('#win').classList.add('show'); try { localStorage.setItem('requiem_fim', '1'); } catch (e) {}
   })();
 }
