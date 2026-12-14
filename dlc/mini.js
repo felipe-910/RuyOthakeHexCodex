@@ -60,6 +60,7 @@ const FONT = {
   '(': '.#.#..#..#...#.',
   ')': '.#...#..#..#.#.',
   ' ': '...............',
+  '&': '.#.#.#.#.#.#.##',
 };
 const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 function ptxt(s, x, y, col = '#fff', align = 'left', sc = 1) {
@@ -392,27 +393,102 @@ CH.E = { // O professor dos agentes
   draw() { drawSchool({ lab: 1, pcs: 1, board: 'IA' }); person(this.prof); if (this.eco) person(Object.assign({}, this.eco, { flick: 1 })); guy(this.P.x, this.P.y, Object.assign({}, ALUNO, { moving: this.P.moving, back: this.P.back })); this.lights = this.eco ? [[this.eco.x, this.eco.y - 6, 14]] : []; dk2(this, this.eco ? 0.45 : 0.1); drawGoalBig(this); },
   hud() { header('O PROFESSOR DOS AGENTES', 'LABORATORIO'); },
 };
-CH.I = { // O primeiro (quadro gigante)
-  init() { this.P = { x: 10, y: 92 }; this.walls = STREET_W; this.sc = 'rua'; this.run(); },
+/* ---------- quarto do professor (quadro gigante) ---------- */
+const QUARTO_W = [[0, 0, 128, 15], [96, 15, 28, 11], [6, 90, 26, 34], [112, 58, 14, 26]];
+function drawQuarto(o = {}) {
+  const t = G.t;
+  room(0, 15, 128, 113, '#4a3a2c', '#453628', 8);
+  pr('#7a2a3a', 44, 56, 40, 26); pr('#8a3a4a', 46, 58, 36, 22); // tapete
+  pr('#2e2840', 0, 0, 128, 15); for (let x = 2; x < 128; x += 8) pr('#3a3450', x, 0, 2, 15); pr('#1a1622', 0, 13, 128, 2);
+  // janela: a casa dos Versátil do outro lado da rua
+  pr('#14101a', 42, 1, 44, 12); pr('#0a0c18', 44, 2, 40, 10);
+  pr('#2a2420', 54, 5, 20, 7); pr('#1a1410', 52, 4, 24, 2); pr(o.lit ? '#f4d68a' : '#14161c', 57, 7, 4, 3); pr('#3a2412', 66, 7, 4, 5);
+  pr('#333', 80, 4, 1, 8); pr('#f4d68a', 79, 3, 3, 1); pr('#7a1a14', 45, 9, 5, 3);
+  if (o.lit) { pr('#e8e2d4', 48, 7, 2, 4); pr('#111', 48, 6, 2, 1); if (Math.random() < 0.1) pr('#fff', 48, 7, 1, 1); }
+  pr('#5a4a3a', 42, 6, 44, 1); pr('#5a4a3a', 63, 1, 1, 12);
+  // escrivaninha com o celular
+  pr('#5a3a22', 96, 15, 28, 11); pr('#3a2412', 96, 24, 28, 2); pr('#2a2a2a', 100, 17, 8, 6); pr('#3a6a9a', 101, 18, 6, 4);
+  const buzz = o.buzz && Math.floor(t * 10) % 2;
+  pr('#111', 112 + (buzz ? 1 : 0), 17, 5, 8); pr(o.phoneOn ? (o.red ? '#c0392b' : '#e86a8a') : '#1a2a3a', 113 + (buzz ? 1 : 0), 18, 3, 5);
+  // cama
+  pr('#3a2412', 6, 90, 26, 34); pr('#d8d0c0', 9, 92, 20, 7); pr('#3a5a8a', 8, 100, 22, 22); pr('#2e4a74', 8, 100, 22, 2);
+  if (o.lie) { pr('#f0c8a0', 15, 93, 7, 5); pr('#222', 15, 92, 7, 2); pr('#7a2a3a', 13, 99, 11, 12); pr('#7a2a3a', 13, 99, 11, 2); pr('#c8c0b0', 21, 105, 4, 3); }
+  // guarda-roupa
+  pr('#2e1c10', 112, 58, 14, 26); pr('#4a2e1a', 113, 60, 12, 22); pr('#c8a040', 118, 70, 1, 2);
+}
+function drawPhone(m) {
+  if (!m.phone) return;
+  px.globalAlpha = 0.75; pr('#000', 0, 0, 128, 128); px.globalAlpha = 1;
+  const x = 30, y = 4, w = 68, h = 120;
+  pr('#0a0a0a', x - 2, y - 2, w + 4, h + 4); pr('#1c1c1c', x, y, w, h);
+  pr('#555', x + 28, y + 2, 12, 1);
+  const sw = w - 10, sx = x + 5;
+  if (m.phone === 1 || m.phone === 3) {
+    const by = y + 12;
+    for (let i = 0; i < 21; i++) { const k = i / 20, r = Math.round(232 + 10 * k), g = Math.round(64 + 80 * k), b = Math.round(140 - 110 * k); pr(m.phone === 3 ? `rgb(${120 + i * 3},10,10)` : `rgb(${r},${g},${b})`, sx, by + i, sw, 1); }
+    ptxt('ME MANDE', sx + sw / 2, by + 2, '#fff', 'center'); ptxt('MENSAGENS', sx + sw / 2, by + 8, '#fff', 'center'); ptxt('ANONIMAS!', sx + sw / 2, by + 14, '#fff', 'center');
+    pr('#f4f4f4', sx, by + 21, sw, 24);
+    const q = m.phone === 3 ? pwrap('voce me respondeu. :)', 14) : pwrap('voce e do tipo que nao me responde', 14);
+    q.forEach((l, i) => ptxt(l, sx + sw / 2, by + 25 + i * 6, m.phone === 3 ? '#8a0a0a' : '#111', 'center'));
+    if (m.phone === 3 && Math.floor(G.t * 3) % 2) ptxt('O CHURREIRO', sx + sw / 2, by + 48, '#c0392b', 'center');
+    ptxt('NGL', sx + sw / 2, by + 56, '#fff', 'center'); ptxt('ANONYMOUS Q&A', sx + sw / 2, by + 62, '#888', 'center');
+  } else if (m.phone === 2) {
+    const by = y + 8;
+    pr('#e86a8a', sx + 2, by, sw - 4, 4); pr('#f4f4f4', sx + 2, by + 4, sw - 4, 8); ptxt('NAO RESPONDE', sx + sw / 2, by + 6, '#111', 'center');
+    const L = ['EITA!', 'KOWALSKI!!!!!', 'EX PEGUETE:', 'NO LIMBO!!!!', 'CHURREIRO:', 'TE AMEI...', 'MANDRAKE: MIGS', 'JEFF: PASSADO', 'E PASSADO'];
+    L.forEach((l, i) => { pr('#000', sx + 1, by + 15 + i * 6, sw - 2, 6); ptxt(l, sx + sw / 2, by + 15.5 + i * 6, i === 1 ? '#e8c46a' : '#fff', 'center'); });
+  }
+}
+CH.I = { // O primeiro (quadro gigante) — a caixinha de perguntas
+  init() { this.P = { x: 64, y: 78 }; this.walls = QUARTO_W; this.run(); },
   async run() {
-    await sayP([{ who: '', text: '2000. Você é o vizinho da frente, voltando pra casa de madrugada.' }, { who: '', text: 'A casa dos Versátil está apagada faz meses.' }]);
-    await steps(this, [[28, 86, () => sayP([{ who: '', text: 'O carrinho de churros está abandonado na calçada. O sino ainda balança.' }]), 12]]);
-    this.lit = 1; A.tone(880, 1.2, 0.1);
-    await sayP([{ who: '???', text: 'Ó FILHO! Vem jantar!' }, { who: 'Vizinho', text: '...Mãe?' }, { who: '', text: 'É a voz da sua mãe. Vindo de dentro da casa dos Versátil.' }]);
-    await steps(this, [[64, 54, async () => { await sayP([{ who: 'Vizinho', text: 'Já vou, mãe!' }]); this.open = 1; A.thud(); }, 10]]);
-    this.sc = 'casa'; this.P.x = 104; this.P.y = 116; this.walls = HW; this.eco = { x: 100, y: 60, look: ECO };
-    await sayP([{ who: '', text: 'Lá dentro está escuro. Tem um homem de avental parado no corredor.' }, { who: 'Senhor Versátil', text: 'Deita um pouquinho, filho. Descansa.' }]);
-    await steps(this, [[84, 72, async () => { this.lie = 1; this.glitch = 0.8; A.static(0.8, 0.3); await wait(800); await sayP([{ who: '', text: 'Ele foi o primeiro que respondeu.' }, { who: '', text: 'A Rosa achou ele de manhã, deitado no chão da sala. Nunca mais acordou direito.' }]); }, 12]]);
+    await sayP([{ who: '', text: 'Madrugada. O professor não consegue dormir.' }, { who: '', text: 'Ele abriu uma caixinha nos stories: "me mande mensagens anônimas!"' }]);
+    this.buzz = 1; this.phoneOn = 1; A.tone(1046, 0.08, 0.08, 'square'); setTimeout(() => A.tone(1318, 0.1, 0.08, 'square'), 120);
+    await steps(this, [[108, 36, async () => {
+      this.buzz = 0; this.phone = 1; A.pickup();
+      await sayP([{ who: '', text: 'Uma mensagem anônima.' }, { who: 'Anônimo', text: 'você é do tipo que não me responde' }]);
+      await sayP([
+        { who: 'Professor', text: 'Eita! Que essa resposta tem uns 10 anos no túnel do tempo!!!!' },
+        { who: 'Professor', text: 'KOWALSKI!!!!!' },
+        { who: 'Professor', text: 'Se for vc, para de me mandar msg. Lugar de ex peguete é no limbo!!!!' },
+        { who: 'Professor', text: '4 anos nessa lenga lenga! Volta pro seu boy!!! 🤭😜😝😠🤐' },
+        { who: 'Professor', text: 'Se for o Churreiro: te amei, mas desse churros vc não prova mais...' },
+        { who: 'Professor', text: 'E se for o Mandrake: pohaaa, eu te amava e vc fez burrada por causa de suas migs.' },
+        { who: 'Professor', text: '(te amodoro beijos... Sharpay 😘)' },
+        { who: 'Professor', text: 'Se for o Jeff: cara, vc sabe que com vc eu iria até pro inferno.' },
+        { who: 'Professor', text: 'Tu foi burro né, mas sempre amarei vc. Porém, passado é passado 😘' },
+      ]);
+      this.phone = 2; A.tone(660, 0.1, 0.08, 'square'); setTimeout(() => A.tone(990, 0.15, 0.08, 'square'), 110);
+      await sayP([{ who: '', text: 'Publicado. Ele respondeu todo mundo.' }, { who: '', text: 'Até o Churreiro.' }]);
+      this.phone = 0;
+    }, 12]]);
+    await wait(1200);
+    this.buzz = 1; this.red = 1; A.tone(880, 1.4, 0.12); A.tone(1320, 1.6, 0.05);
+    await sayP([{ who: '', text: 'Lá fora, um sino. O celular vibra de novo.' }]);
+    await steps(this, [[108, 36, async () => {
+      this.buzz = 0; this.phone = 3; this.glitch = 0.5; A.static(0.4, 0.2);
+      await sayP([{ who: 'Anônimo', text: 'você me respondeu.' }, { who: 'Anônimo', text: '"Se for o Churreiro: te amei." Eu li, professor.' }, { who: 'Anônimo', text: 'Ó RECHEEE...' }]);
+      this.phone = 0; this.lit = 1;
+    }, 12]]);
+    await steps(this, [[64, 30, async () => {
+      await sayP([{ who: '', text: 'Na casa da frente, a dos Versátil, uma luz acende.' }, { who: '', text: 'Tem um homem de avental parado do lado do carrinho de churros. Olhando pra cá.' }, { who: 'Professor', text: '...Kowalski?' }]);
+      this.glitch = 0.6; A.static(0.5, 0.25);
+      await sayP([{ who: '???', text: 'Deita um pouquinho, professor. Descansa.' }]);
+    }, 12]]);
+    await steps(this, [[40, 106, async () => {
+      this.lie = 1; this.glitch = 0.8; A.static(0.8, 0.3); await wait(900);
+      await sayP([{ who: '', text: 'Ele foi o primeiro a responder o Churreiro. Na frente de todo mundo.' }, { who: '', text: 'De manhã, acharam ele deitado, com o celular na mão.' }, { who: '', text: 'Na tela, a última frase do story: "passado é passado".' }]);
+    }, 12]]);
     endMini();
   },
   update(dt) { walkUpdate(this, dt, 40); if (this.glitch > 0) this.glitch -= dt; },
   draw() {
-    const look = { shirt: '#c8862a', hair: '#111', moving: this.P.moving, back: this.P.back };
-    if (this.sc === 'rua') { drawStreet({ lit: this.lit, open: this.open }); guy(this.P.x, this.P.y, look); this.lights = [[104, 60, 26]]; dk2(this, 0.5); }
-    else { drawHouse({ night: 1 }); if (this.eco) person(Object.assign({}, this.eco, { flick: 1 })); if (this.lie) { pr('#c8862a', this.P.x - 6, this.P.y - 4, 12, 5); pr('#f0c8a0', this.P.x + 6, this.P.y - 4, 4, 4); } else guy(this.P.x, this.P.y, look); this.lights = [[100, 54, 14]]; dk2(this, 0.6); }
-    drawGoalBig(this);
+    drawQuarto({ lit: this.lit, buzz: this.buzz, phoneOn: this.phoneOn, red: this.red, lie: this.lie });
+    if (!this.lie) guy(this.P.x, this.P.y, Object.assign({}, PROF, { moving: this.P.moving, back: this.P.back }));
+    this.lights = [[114, 22, this.phoneOn ? 16 : 6], [64, 8, this.lit ? 22 : 12]]; dk2(this, this.red ? 0.62 : 0.45);
+    drawGoalBig(this); drawPhone(this);
   },
-  hud() { header('O PRIMEIRO', '2000'); },
+  hud() { header('O PRIMEIRO', 'STORIES - 16H'); },
 };
 
 MINI = {

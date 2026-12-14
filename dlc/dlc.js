@@ -727,7 +727,7 @@ async function interact() {
     if (!E.on) { E.on = true; spawnEnemyFar(); AU.tone(880, 1.2, 0.12); AU.tone(1320, 1.4, 0.06); await sayP([{ who: '', text: 'Um sino. Bem baixinho. Vindo de dentro da casa.' }, { who: '???', text: 'Olha o churros...' }]); }
     await checkOpen();
   } else if (it.t === 'giant') {
-    if (S.paints.has('I')) await showDoc('O primeiro', 'Na plaquinha dourada: "O PRIMEIRO QUE RESPONDEU QUANDO ELE CHAMOU".', IMG_SRC.gigante);
+    if (S.paints.has('I')) await showDoc('O primeiro', 'Na plaquinha dourada: "O PRIMEIRO QUE RESPONDEU".\n\nEmbaixo, rabiscado à caneta: "passado é passado".', IMG_SRC.gigante);
     else { await enterPainting({ id: 'I', img: 'gigante' }); return; }
   } else if (it.t === 'deco') {
     if (S.paints.has(it.d.mini)) await showDoc(it.d.title, 'Você já entrou nesse quadro.', IMG_SRC[it.d.img]);
@@ -868,7 +868,7 @@ async function playPiano() {
   fl.style.opacity = 0;
   await introLines([
     'Ele devolveu as vozes. Uma por uma.\nTrinta e uma.',
-    'Do outro lado da rua, o primeiro que respondeu\nabre os olhos depois de 26 anos.',
+    'Do outro lado da rua, o professor acorda\ncom o celular ainda na mão.',
     'Antes de sumir, o Senhor Versátil disse mais uma coisa:',
     '"Naquela noite eu entrei no prédio atrás de uma menina.\nLaço amarelo. Ela ria.\nO nome dela é Clara."',
     'Hex Codex.\n13 de outubro de 1998. 3 da manhã.',
