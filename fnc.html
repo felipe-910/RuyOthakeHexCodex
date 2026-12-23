@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Five Nights do Churreiro</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;margin:auto;display:block}
+</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="720"></canvas>
+<script>
+'use strict';
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const W = 1280, H = 720, HOUR = 45;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const face = new Image(); face.src = 'dlc/img/inimigo.png';
+
+/* ---------- áudio ---------- */
+const snd = (src, loop, vol) => { const a = new Audio(src); a.loop = !!loop; a.volume = vol; a.preload = 'auto'; return a; };
+const A = { bg: snd('dlc/audio/fundo.mp3', 1, .35), near: snd('dlc/audio/perto.mp3', 1, .55), box: snd('audio/ninar.mp3', 1, .7), jump: snd('dlc/audio/jumpscare.mp3', 0, 1), call: snd('audio/pai.mp3', 0, .8) };
+let AC = null, unlocked = false;
+const play = a => { if (a.paused) { const p = a.play(); if (p) p.catch(() => {}); } };
+const stop = a => { a.pause(); try { a.currentTime = 0; } catch (e) {} };
+const stopAll = () => Object.values(A).forEach(stop);
+function unlock() {
+  if (unlocked) return; unlocked = true;
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  for (const a of [A.near, A.box, A.jump, A.call]) { a.muted = true; const p = a.play(); if (p) p.then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); }
+}
+function tone(f, d, v = .15, type = 'square') {
+  if (!AC) return; const o = AC.createOscillator(), n = AC.createGain(), t = AC.currentTime;
+  o.type = type; o.frequency.value = f; n.gain.setValueAtTime(v, t); n.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(n); n.connect(AC.destination); o.start(t); o.stop(t + d);
+}
+const bang = () => { tone(60, .5, .5, 'sawtooth'); tone(45, .6, .5); };
+const bell = () => [0, 180, 360].forEach(t => setTimeout(() => tone(1500, .25, .2, 'triangle'), t));
+
+/* ---------- estado ---------- */
+const CAMS = { 1: 'CARRINHO', 2: 'SALÃO', 3: 'COZINHA', 4: 'CORREDOR OESTE', 5: 'CORREDOR LESTE', 6: 'DEPÓSITO' };
+const MAPXY = { 1: [1070, 385], 2: [1070, 450], 3: [1160, 500], 6: [980, 500], 4: [980, 570], 5: [1160, 570] };
+const NEXT = { 1: [2], 2: [3, 6], 3: [5, 5, 2], 6: [4, 4, 2], 4: ['L', 'L', 6], 5: ['R', 'R', 3] };
+const LEVEL = [0, 4, 6, 9, 12, 15];
+const CALLS = [null,
+  ['Alô? É o seu primeiro turno, né? Aqui é o antigo vigia.', 'O Churreiro anda à noite. Olhe as CÂMERAS pra saber onde ele está.', 'Antes de abrir porta, acenda a LUZ. Se ele estiver lá, FECHE.', 'Porta, luz e câmera gastam energia. Aguente até as 6 da manhã.'],
+  ['Segunda noite. Uma coisa que eu esqueci de falar...', 'Se você ouvir ele chamando... NÃO RESPONDA.'],
+  ['O carrinho dele anda sozinho agora.', 'Olhe a câmera 1 de vez em quando. Se o sino tocar, feche a porta ESQUERDA.'],
+  ['Ele tá mais rápido. Eu... eu acho que respondi ontem.'],
+  ['Ó recheee... você não vai embora, né?', 'Cinco noites. Desse churros você vai provar.']];
+let saved = 1; try { saved = Math.min(5, +localStorage.getItem('fnc_noite') || 1); } catch (e) {}
+let S = { mode: 'title' }, hits = [], clock = 0;
+
+function start(night) {
+  stopAll(); play(A.bg);
+  S = { mode: 'play', night, t: 0, power: 100, doorL: false, doorR: false, lightL: 0, lightR: 0, cam: false, sel: 2, pos: 1, moveT: 8, wait: 0, away: 0,
+    cart: 0, charge: 0, phone: 0, phoneT: rnd(50, 90), line: 0, lineT: 0, call: CALLS[night], glitch: 0, out: 0, pose: 0 };
+  try { localStorage.setItem('fnc_noite', night); } catch (e) {} saved = night;
+}
+function jumpscare() {
+  if (S.mode !== 'play') return;
+  stopAll(); play(A.jump); S.mode = 'jump'; S.jt = 0; if (navigator.vibrate) navigator.vibrate([300, 60, 500]);
+}
+function toggleCam() { S.cam = !S.cam; S.glitch = .25; tone(S.cam ? 500 : 300, .08, .08); }
+function door(side) { if (S.power <= 0) return; S['door' + side] = !S['door' + side]; bang(); }
+function light(side) { if (S.power <= 0) return; const k = 'light' + side; S[k] = S[k] > 0 ? 0 : 3; S[side === 'L' ? 'lightR' : 'lightL'] = 0; tone(120, .15, .1); if (S[k] && S.pos === side) { tone(90, .7, .35, 'sawtooth'); } }
+
+function update(dt) {
+  S.t += dt; S.glitch = Math.max(0, S.glitch - dt);
+  if (S.t >= HOUR * 6) { stopAll(); bell(); S.mode = 'six'; S.jt = 0; try { localStorage.setItem('fnc_noite', Math.min(5, S.night + 1)); } catch (e) {} saved = Math.min(5, S.night + 1); return; }
+  if (S.call && S.line < S.call.length) { S.lineT += dt; if (S.lineT > 5) { S.line++; S.lineT = 0; } }
+  if (S.power <= 0) {
+    if (!S.out) { S.out = rnd(8, 15); S.doorL = S.doorR = S.cam = false; S.lightL = S.lightR = 0; S.phone = 0; stopAll(); play(A.box); bang(); }
+    S.out -= dt; if (S.out <= 0) jumpscare();
+    return;
+  }
+  const uses = (S.doorL ? .32 : 0) + (S.doorR ? .32 : 0) + (S.lightL > 0 || S.lightR > 0 ? .2 : 0) + (S.cam ? .18 : 0);
+  S.power = Math.max(0, S.power - dt * (.12 + uses));
+  S.lightL = Math.max(0, S.lightL - dt); S.lightR = Math.max(0, S.lightR - dt);
+  const hour = Math.floor(S.t / HOUR), lv = LEVEL[S.night] + (hour >= 2 ? 1 : 0) + (hour >= 4 ? 2 : 0);
+
+  // o Churreiro andando
+  if (S.pos === 'L' || S.pos === 'R') {
+    S.wait -= dt;
+    if (S.wait <= 0) {
+      if (S['door' + S.pos]) { bang(); S.pos = Math.random() < .5 ? 2 : 1; S.moveT = rnd(5, 8); S.pose = Math.random(); }
+      else jumpscare();
+    }
+  } else if (S.t > 10) {
+    S.moveT -= dt;
+    if (S.moveT <= 0) {
+      S.moveT = Math.max(3.2, 6.5 - S.night * .5);
+      if (Math.random() * 20 < lv) {
+        const before = S.pos, list = NEXT[S.pos]; S.pos = list[(Math.random() * list.length) | 0]; S.pose = Math.random();
+        if (S.cam && (S.sel === before || S.sel === S.pos)) S.glitch = .6;
+        if (S.pos === 'L' || S.pos === 'R') { S.wait = Math.max(3.5, 8.5 - S.night); tone(70, .4, .25, 'sine'); }
+        else tone(80, .15, .08, 'sine');
+      }
+    }
+  }
+  if (S.pos === 4 || S.pos === 5 || S.pos === 'L' || S.pos === 'R') play(A.near); else stop(A.near);
+
+  // o carrinho (noite 3+)
+  if (S.night >= 3) {
+    if (S.charge > 0) {
+      S.charge -= dt;
+      if (S.charge <= 0) { if (S.doorL) { bang(); setTimeout(bang, 200); S.power = Math.max(0, S.power - 4); S.cart = 0; } else jumpscare(); }
+    } else {
+      S.cart = Math.max(0, S.cart + dt * (S.cam && S.sel === 1 ? -14 : 1.1 + S.night * .25));
+      if (S.cart >= 100) { S.charge = 4; bell(); }
+    }
+  }
+  // o chamado (noite 2+)
+  if (S.night >= 2) {
+    if (S.phone > 0) { S.phone -= dt; if (S.phone <= 0) { stop(A.call); S.phoneT = rnd(45, 80); } }
+    else { S.phoneT -= dt; if (S.phoneT <= 0) { S.phone = 6; play(A.call); } }
+  }
+}
+
+/* ---------- desenho ---------- */
+const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+function T(s, x, y, size, col = '#fff', align = 'center', font = 'monospace') { g.font = `bold ${size}px ${font}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); }
+function btn(x, y, w, h, label, fn, on, col = '#c0392b', size = 26) {
+  R(on ? col : 'rgba(20,16,14,.88)', x, y, w, h); g.strokeStyle = on ? '#fff' : '#8a7a6a'; g.lineWidth = 3; g.strokeRect(x, y, w, h);
+  T(label, x + w / 2, y + h / 2, size); hits.push({ x, y, w, h, fn });
+}
+// o Churreiro: corpo de vendedor + o rosto dele
+function churreiro(x, foot, h, dark = 0) {
+  const u = h / 100;
+  g.save(); g.translate(x, foot + Math.sin(clock * 2.2) * u * .7);
+  R('rgba(0,0,0,.45)', -22 * u, -3 * u, 44 * u, 4 * u);
+  R('#17131a', -13 * u, -26 * u, 10 * u, 25 * u); R('#17131a', 3 * u, -26 * u, 10 * u, 25 * u);
+  R('#5a1c18', -20 * u, -62 * u, 40 * u, 38 * u);
+  R('#5a1c18', -29 * u, -60 * u, 9 * u, 32 * u); R('#5a1c18', 20 * u, -60 * u, 9 * u, 32 * u);
+  R('#cfc8ba', -13 * u, -52 * u, 26 * u, 36 * u); R('#a89f90', -13 * u, -39 * u, 26 * u, 2 * u); R('#6a1010', -5 * u, -30 * u, 7 * u, 9 * u);
+  R('#d9a57a', -29 * u, -28 * u, 9 * u, 8 * u); R('#d9a57a', 20 * u, -28 * u, 9 * u, 8 * u);
+  g.translate(25 * u, -28 * u); g.rotate(.5); R('#a85f1e', -3 * u, -24 * u, 6 * u, 36 * u); R('#e0a050', -u, -24 * u, 2 * u, 36 * u); g.rotate(-.5); g.translate(-25 * u, 28 * u);
+  if (face.complete && face.naturalWidth) g.drawImage(face, -19 * u, -108 * u, 38 * u, 52 * u);
+  if (dark) { g.globalAlpha = dark; g.globalCompositeOperation = 'source-atop'; }
+  g.restore();
+  if (dark) { g.globalAlpha = dark; R('#000', x - 35 * u, foot - 112 * u, 70 * u, 115 * u); g.globalAlpha = 1; }
+}
+function noise(n, a) { g.globalAlpha = a; for (let i = 0; i < n; i++) { const v = (Math.random() * 255) | 0; R(`rgb(${v},${v},${v})`, Math.random() * W, Math.random() * H, rnd(2, 8), 2); } g.globalAlpha = 1; }
+
+function doorway(side) {
+  const x = side === 'L' ? 150 : 930, closed = S['door' + side], lit = S['light' + side] > 0 && Math.random() > .04;
+  R('#3a2c22', x - 14, 116, 228, 500); R(lit ? '#8a7a52' : '#050404', x, 130, 200, 486);
+  if (lit) { R('#6a5a3a', x, 520, 200, 96); if (S.pos === side && !closed) churreiro(x + (side === 'L' ? 95 : 105), 615, 420); }
+  if (closed) {
+    R('#4a4d52', x, 130, 200, 486); for (let y = 150; y < 600; y += 44) R('#2e3034', x, y, 200, 8);
+    for (let i = 0; i < 200; i += 40) R(i % 80 ? '#111' : '#d9a520', x + i, 588, 40, 28);
+  }
+  const bx = side === 'L' ? 16 : 1156;
+  btn(bx, 250, 108, 92, 'PORTA', () => door(side), closed);
+  btn(bx, 366, 108, 92, 'LUZ', () => light(side), S['light' + side] > 0, '#8a7420');
+}
+function office() {
+  R('#1c1512', 0, 0, W, H); for (let x = 0; x < W; x += 64) R('#221a16', x, 0, 30, 560);
+  R('#2a1d14', 0, 616, W, 104); for (let x = 0; x < W; x += 90) R('#1a120c', x, 616, 4, 104);
+  R('#d8d0c0', 450, 150, 170, 220); R('#111', 458, 158, 154, 160); if (face.complete && face.naturalWidth) g.drawImage(face, 480, 160, 110, 152); T('DESAPARECIDO', 535, 345, 20, '#8a1010');
+  R('#d8c090', 670, 180, 150, 180); T('CHURROS', 745, 220, 28, '#7a1a10'); T('R$ 2,00', 745, 262, 24, '#222'); T('RECHEADO', 745, 310, 22, '#222');
+  doorway('L'); doorway('R');
+  R('#4a3020', 340, 520, 600, 34); R('#321f14', 370, 554, 34, 130); R('#321f14', 876, 554, 34, 130);
+  R('#222', 420, 450, 130, 72); R('#16331f', 430, 458, 110, 52); T('REC ●', 485, 484, 18, Math.floor(clock * 2) % 2 ? '#e33' : '#633');
+  g.save(); g.translate(800, 462); g.strokeStyle = '#666'; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 48, 0, 7); g.stroke(); g.rotate(S.power > 0 ? clock * 14 : 0); for (let i = 0; i < 3; i++) { g.rotate(2.094); R('#888', 0, -8, 42, 16); } g.restore(); R('#555', 794, 506, 12, 16);
+  R('#8a4a1a', 620, 500, 90, 14); R('#c07a30', 628, 490, 74, 10);
+  if (S.power > 0) btn(440, 636, 400, 66, '▲ CÂMERAS', toggleCam, false);
+}
+function room(n) {
+  R('#14181a', 0, 0, W, H); R('#23282a', 0, 470, W, 250);
+  for (let x = 0; x < W; x += 160) R('#191e20', x, 0, 6, 470);
+  if (n === 1) { R('#7a1a14', 420, 340, 360, 170); R('#d8c9a0', 400, 210, 400, 40); for (let x = 400; x < 800; x += 80) R('#9a2a20', x, 210, 40, 40); R('#777', 415, 250, 8, 90); R('#777', 777, 250, 8, 90); T('CHURROS', 600, 410, 56, '#f4e0a0'); for (const x of [470, 730]) { g.fillStyle = '#111'; g.beginPath(); g.arc(x, 520, 38, 0, 7); g.fill(); } }
+  if (n === 2) for (const x of [230, 560, 900]) { R('#4a3424', x, 450, 190, 22); R('#2e2016', x + 85, 472, 20, 110); R('#3a2a1c', x - 40, 500, 40, 80); }
+  if (n === 3) { R('#555a5e', 120, 400, 460, 190); R('#2a2e30', 160, 380, 130, 24); R('#2a2e30', 340, 380, 130, 24); R('#b07828', 175, 372, 100, 12); for (let x = 700; x < 1100; x += 70) R('#777', x, 130, 10, rnd(90, 92)); }
+  if (n === 4 || n === 5) { g.fillStyle = '#0a0c0d'; g.fillRect(490, 180, 300, 300); g.strokeStyle = '#4a5256'; g.lineWidth = 5; g.beginPath(); for (const [a, b, c, d] of [[0, 0, 490, 180], [1280, 0, 790, 180], [0, 720, 490, 480], [1280, 720, 790, 480]]) { g.moveTo(a, b); g.lineTo(c, d); } g.strokeRect(490, 180, 300, 300); g.stroke(); T(n === 4 ? '← OESTE' : 'LESTE →', 640, 130, 34, '#8a8f70'); }
+  if (n === 6) for (const [x, y] of [[130, 430], [260, 430], [190, 320], [950, 430], [1070, 400], [1000, 300]]) { R('#6a5030', x, y, 120, 110); R('#4a3820', x + 50, y, 20, 110); }
+}
+function camera() {
+  const n = S.sel; room(n);
+  if (S.pos === n) {
+    const near = S.pose > .5;
+    if (n === 4 || n === 5) churreiro(640 + (n === 4 ? -40 : 40), near ? 690 : 480, near ? 520 : 250, near ? 0 : .35);
+    else churreiro({ 1: 880, 2: near ? 440 : 780, 3: 700, 6: 620 }[n], near ? 660 : 560, near ? 430 : 300, near ? 0 : .25);
+  }
+  g.fillStyle = 'rgba(40,90,60,.18)'; g.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 5) R('rgba(0,0,0,.28)', 0, y, W, 2);
+  noise(S.glitch > 0 ? 1400 : 160, S.glitch > 0 ? .9 : .25);
+  T(`CAM ${n} - ${CAMS[n]}`, 40, 130, 34, '#fff', 'left');
+  if (n === 1 && S.night >= 3) { T('CARRINHO', 40, 180, 22, '#fff', 'left'); R('#222', 40, 196, 240, 16); R(S.cart > 65 ? '#e33' : '#e8c46a', 40, 196, 2.4 * Math.min(100, S.cart), 16); }
+  R('rgba(0,0,0,.6)', 920, 350, 320, 270);
+  for (const k in CAMS) { const [x, y] = MAPXY[k]; btn(x - 36, y - 22, 72, 44, 'C' + k, () => { S.sel = +k; S.glitch = .2; tone(700, .05, .06); }, +k === n, '#3a7a4a', 22); }
+  T('VOCÊ', 1070, 594, 22, '#e8c46a');
+  btn(440, 636, 400, 66, '▼ FECHAR', toggleCam, false);
+}
+function hud() {
+  const h = Math.floor(S.t / HOUR);
+  T(`${h === 0 ? 12 : h} AM`, 1240, 38, 46, '#fff', 'right'); T(`NOITE ${S.night}`, 1240, 80, 24, '#e8c46a', 'right');
+  T(`ENERGIA ${Math.ceil(S.power)}%`, 40, 36, 32, S.power < 20 ? '#e33' : '#fff', 'left');
+  const n = 1 + S.doorL + S.doorR + (S.lightL > 0 || S.lightR > 0) + S.cam;
+  for (let i = 0; i < n; i++) R(['#3c3', '#9c3', '#cc3', '#c73', '#c33'][i], 40 + i * 30, 62, 22, 26);
+  if (S.call && S.line < S.call.length) {
+    R('rgba(0,0,0,.82)', 240, 10, 800, 96); const words = S.call[S.line].split(' '); let l = '', y = 40, out = [];
+    for (const w of words) { if ((l + w).length > 46) { out.push(l); l = ''; } l += w + ' '; } out.push(l);
+    out.forEach((s, i) => T(s.trim(), 640, y + i * 32 - (out.length > 2 ? 10 : 0), 26)); T('toque para pular ▸', 1028, 94, 15, '#998', 'right');
+    hits.push({ x: 240, y: 10, w: 800, h: 96, fn: () => { S.line++; S.lineT = 0; } });
+  }
+  if (S.charge > 0 && Math.floor(clock * 6) % 2) T('O SINO! PORTA ESQUERDA!', 640, 130, 34, '#f55');
+  if (S.phone > 0) {
+    R('rgba(10,0,0,.93)', 390, 190, 500, 230); g.strokeStyle = '#c33'; g.lineWidth = 4; g.strokeRect(390, 190, 500, 230);
+    T('Alguém está te chamando...', 640, 235, 28); T('"Ó RECHEEE?"', 640, 290, 46, '#f55');
+    hits = hits.filter(b => b.x + b.w < 390 || b.x > 890 || b.y + b.h < 190 || b.y > 420);
+    btn(500, 335, 280, 62, 'RESPONDER', jumpscare, false);
+  }
+}
+function title() {
+  R('#0b0707', 0, 0, W, H); churreiro(1010, 700, 560, .15);
+  T('FIVE NIGHTS', 100, 150, 90, '#fff', 'left'); T('DO CHURREIRO', 100, 250, 90, '#e33', 'left');
+  T('Sobreviva das 12 às 6. Não responda quando ele chamar.', 100, 330, 24, '#bbb', 'left');
+  btn(100, 390, 420, 80, saved > 1 ? `CONTINUAR - NOITE ${saved}` : 'COMEÇAR', () => start(saved), false);
+  if (saved > 1) btn(100, 490, 420, 66, 'NOVO JOGO', () => start(1), false);
+  btn(100, 590, 420, 66, 'VOLTAR AO MENU', () => location.href = 'index.html', false);
+  noise(120, .18);
+}
+function draw() {
+  hits = [];
+  if (S.mode === 'title') return title();
+  if (S.mode === 'play') {
+    if (S.cam) camera(); else office();
+    if (S.power <= 0) { g.fillStyle = 'rgba(0,0,0,.9)'; g.fillRect(0, 0, W, H); if (Math.random() < .5 + Math.sin(clock * 3) * .4) churreiro(250, 615, 420, .55); T('SEM ENERGIA', 640, 360, 40, '#555'); }
+    else if (S.night >= 4 && Math.random() < .004) noise(900, .5);
+    hud(); return;
+  }
+  if (S.mode === 'jump') {
+    R('#100', 0, 0, W, H); const k = Math.min(1, S.jt / .25), h = 500 + 700 * k;
+    if (face.complete && face.naturalWidth) g.drawImage(face, 640 - h * .364 + rnd(-30, 30), 370 - h / 2 + rnd(-30, 30), h * .727, h);
+    noise(300, .4);
+    if (S.jt > 1.8) { S.mode = 'over'; stopAll(); }
+    return;
+  }
+  R('#000', 0, 0, W, H);
+  if (S.mode === 'over') { noise(400, .25); T('Ó RECHEEE', 640, 220, 100, '#e33'); T(`Ele te pegou na noite ${S.night}.`, 640, 330, 32); btn(440, 420, 400, 80, 'TENTAR DE NOVO', () => start(S.night), false); btn(440, 530, 400, 66, 'TELA INICIAL', () => { S = { mode: 'title' }; }, false); return; }
+  T(S.jt < 1.5 ? '5 AM' : '6 AM', 640, 260, 140, '#e8c46a');
+  if (S.jt > 2) {
+    if (S.night < 5) { T(`Noite ${S.night} sobrevivida.`, 640, 390, 36); btn(440, 470, 400, 80, `NOITE ${S.night + 1}`, () => start(S.night + 1), false); }
+    else { T('Você sobreviveu às cinco noites.', 640, 390, 36); T('No balcão, um churros quentinho e um bilhete: "até amanhã".', 640, 440, 26, '#e33'); btn(440, 520, 400, 80, 'TELA INICIAL', () => { S = { mode: 'title' }; }, false); }
+  }
+}
+let last = 0;
+function frame(ts) {
+  const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; clock += dt;
+  if (innerHeight > innerWidth) { R('#000', 0, 0, W, H); T('↻ VIRE O CELULAR', 640, 360, 90); hits = []; }
+  else { if (S.mode === 'play') update(dt); else if (S.jt != null) S.jt += dt; draw(); }
+  requestAnimationFrame(frame);
+}
+function fit() { const k = Math.min(innerWidth / W, innerHeight / H); cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px'; }
+addEventListener('resize', fit); fit();
+cv.addEventListener('pointerdown', e => {
+  unlock(); const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+  for (let i = hits.length - 1; i >= 0; i--) { const b = hits[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { b.fn(); break; } }
+});
+addEventListener('keydown', e => {
+  if (S.mode !== 'play') return; const k = e.key.toLowerCase();
+  if (k === 'a') door('L'); if (k === 'd') door('R'); if (k === 'q') light('L'); if (k === 'e') light('R'); if (k === ' ') toggleCam();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) Object.values(A).forEach(a => a.pause()); else if (S.mode === 'play') play(S.power > 0 ? A.bg : A.box); });
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
