@@ -54,7 +54,7 @@ let S = { mode: 'title' }, hits = [], clock = 0;
 
 function start(night) {
   stopAll(); play(A.bg);
-  S = { mode: 'play', night, t: 0, power: 100, doorL: false, doorR: false, lightL: 0, lightR: 0, cam: false, sel: 2, pos: 1, moveT: 8, wait: 0, away: 0,
+  lookX = 0; S = { mode: 'play', night, t: 0, power: 100, doorL: false, doorR: false, lightL: 0, lightR: 0, cam: false, sel: 2, pos: 1, moveT: 8, wait: 0, away: 0,
     cart: 0, charge: 0, phone: 0, phoneT: rnd(50, 90), line: 0, lineT: 0, call: CALLS[night], glitch: 0, out: 0, pose: 0 };
   try { localStorage.setItem('fnc_noite', night); } catch (e) {} saved = night;
 }
@@ -125,64 +125,148 @@ function btn(x, y, w, h, label, fn, on, col = '#c0392b', size = 26) {
   R(on ? col : 'rgba(20,16,14,.88)', x, y, w, h); g.strokeStyle = on ? '#fff' : '#8a7a6a'; g.lineWidth = 3; g.strokeRect(x, y, w, h);
   T(label, x + w / 2, y + h / 2, size); hits.push({ x, y, w, h, fn });
 }
-// o Churreiro: corpo de vendedor + o rosto dele
-function churreiro(x, foot, h, dark = 0) {
-  const u = h / 100;
-  g.save(); g.translate(x, foot + Math.sin(clock * 2.2) * u * .7);
-  R('rgba(0,0,0,.45)', -22 * u, -3 * u, 44 * u, 4 * u);
-  R('#17131a', -13 * u, -26 * u, 10 * u, 25 * u); R('#17131a', 3 * u, -26 * u, 10 * u, 25 * u);
-  R('#5a1c18', -20 * u, -62 * u, 40 * u, 38 * u);
-  R('#5a1c18', -29 * u, -60 * u, 9 * u, 32 * u); R('#5a1c18', 20 * u, -60 * u, 9 * u, 32 * u);
-  R('#cfc8ba', -13 * u, -52 * u, 26 * u, 36 * u); R('#a89f90', -13 * u, -39 * u, 26 * u, 2 * u); R('#6a1010', -5 * u, -30 * u, 7 * u, 9 * u);
-  R('#d9a57a', -29 * u, -28 * u, 9 * u, 8 * u); R('#d9a57a', 20 * u, -28 * u, 9 * u, 8 * u);
-  g.translate(25 * u, -28 * u); g.rotate(.5); R('#a85f1e', -3 * u, -24 * u, 6 * u, 36 * u); R('#e0a050', -u, -24 * u, 2 * u, 36 * u); g.rotate(-.5); g.translate(-25 * u, 28 * u);
-  if (face.complete && face.naturalWidth) g.drawImage(face, -19 * u, -108 * u, 38 * u, 52 * u);
-  if (dark) { g.globalAlpha = dark; g.globalCompositeOperation = 'source-atop'; }
-  g.restore();
-  if (dark) { g.globalAlpha = dark; R('#000', x - 35 * u, foot - 112 * u, 70 * u, 115 * u); g.globalAlpha = 1; }
+/* ---------- motor 3D ---------- */
+const g3 = document.createElement('canvas'); g3.width = W; g3.height = H;
+const gl = g3.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
+const prog = gl.createProgram();
+for (const [type, src] of [[gl.VERTEX_SHADER, `attribute vec3 p,n;attribute vec2 t;uniform mat4 V,M;varying vec3 w,nn;varying vec2 uv;
+void main(){vec4 q=M*vec4(p,1.);w=q.xyz;nn=mat3(M)*n;uv=t;gl_Position=V*q;}`],
+  [gl.FRAGMENT_SHADER, `precision mediump float;varying vec3 w,nn;varying vec2 uv;uniform vec3 col,lp,lc,lp2,lc2;uniform float amb,tx,glow;uniform sampler2D s;
+float lit(vec3 p,vec3 n){vec3 d=p-w;float r=length(d);return (.3+.7*max(dot(n,d/r),0.))/(1.+.13*r*r);}
+void main(){vec4 c=vec4(col,1.);if(tx>.5){c=texture2D(s,uv);if(c.a<.5)discard;}vec3 n=normalize(nn);
+vec3 l=vec3(amb)+lc*lit(lp,n)+lc2*lit(lp2,n);gl_FragColor=vec4(c.rgb*mix(l,vec3(1.),glow),1.);}`]]) {
+  const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(prog, sh);
 }
-function noise(n, a) { g.globalAlpha = a; for (let i = 0; i < n; i++) { const v = (Math.random() * 255) | 0; R(`rgb(${v},${v},${v})`, Math.random() * W, Math.random() * H, rnd(2, 8), 2); } g.globalAlpha = 1; }
+gl.linkProgram(prog); gl.useProgram(prog); gl.enable(gl.DEPTH_TEST); gl.viewport(0, 0, W, H);
+const U = {}; for (const k of ['V', 'M', 'col', 'lp', 'lc', 'lp2', 'lc2', 'amb', 'tx', 'glow']) U[k] = gl.getUniformLocation(prog, k);
+const verts = [];
+{ // cubo (36 vértices) + plano frontal (6)
+  const quad = (n, u, v, off) => { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { for (let i = 0; i < 3; i++) verts.push((n[i] * off + u[i] * a + v[i] * b) * .5); verts.push(...n, (a + 1) / 2, (1 - b) / 2); } };
+  for (const [n, u, v] of [[[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]], [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [1, 0, 0], [0, 0, -1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]]]) quad(n, u, v, 1);
+  quad([0, 0, 1], [1, 0, 0], [0, 1, 0], 0);
+}
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+[['p', 3, 0], ['n', 3, 12], ['t', 2, 24]].forEach(([n, size, off]) => { const l = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 32, off); });
+const mul = (a, b) => { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
+const Tm = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
+const Sm = (x, y, z) => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1];
+const Ry = a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]; };
+const Rx = a => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]; };
+const Rz = a => { const c = Math.cos(a), s = Math.sin(a); return [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; };
+function scene(eye, yaw, pitch, amb, l1, c1, l2 = [0, 0, 0], c2 = [0, 0, 0], fov = 62) {
+  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const f = 1 / Math.tan(fov * Math.PI / 360), n = .05, z = 60;
+  const P = [f * H / W, 0, 0, 0, 0, f, 0, 0, 0, 0, (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0];
+  gl.uniformMatrix4fv(U.V, false, mul(P, mul(Rx(-pitch), mul(Ry(-yaw), Tm(-eye[0], -eye[1], -eye[2])))));
+  gl.uniform1f(U.amb, amb); gl.uniform3fv(U.lp, l1); gl.uniform3fv(U.lc, c1); gl.uniform3fv(U.lp2, l2); gl.uniform3fv(U.lc2, c2);
+}
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+function draw3(M, color, tex, glow = 0) {
+  gl.uniformMatrix4fv(U.M, false, M); gl.uniform1f(U.glow, glow); gl.uniform1f(U.tx, tex ? 1 : 0);
+  if (tex) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.drawArrays(gl.TRIANGLES, 36, 6); }
+  else { gl.uniform3fv(U.col, rgb(color)); gl.drawArrays(gl.TRIANGLES, 0, 36); }
+}
+const box = (c, x, y, z, sx, sy, sz, base, glow) => { const m = mul(Tm(x, y, z), Sm(sx, sy, sz)); draw3(base ? mul(base, m) : m, c, null, glow); };
+const plane = (tex, x, y, z, w, h, base, glow) => { const m = mul(Tm(x, y, z), Sm(w, h, 1)); draw3(base ? mul(base, m) : m, null, tex, glow); };
+function texture(src) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+  for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  return t;
+}
+function sign(w, h, bg, lines) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; for (const [t, y, sz, col] of lines) { x.font = `bold ${sz}px monospace`; x.fillStyle = col; x.fillText(t, w / 2, y); } return c; }
+const SIGN = {
+  churros: texture(sign(256, 320, '#d8c090', [['CHURROS', 60, 50, '#7a1a10'], ['R$ 2,00', 150, 48, '#222222'], ['RECHEADO', 240, 40, '#222222']])),
+  cart: texture(sign(512, 128, '#f0dca0', [['CHURROS', 66, 92, '#8a1a10']])),
+  missing: texture(sign(256, 320, '#d8d0c0', [['DESAPARECIDO', 288, 34, '#8a1010']])),
+  oeste: texture(sign(512, 96, '#111418', [['← OESTE', 50, 64, '#9aa080']])),
+  leste: texture(sign(512, 96, '#111418', [['LESTE →', 50, 64, '#9aa080']]))
+};
+let FACE = null; const mkFace = () => { FACE = texture(face); }; if (face.complete && face.naturalWidth) mkFace(); else face.onload = mkFace;
+// o Churreiro em 3D: corpo de vendedor + o rosto dele
+function churreiro(x, z, yaw = 0, k = 1) {
+  const sway = Math.sin(clock * 2.2), B = mul(Tm(x, 0, z), mul(Ry(yaw), Sm(k, k, k)));
+  for (const s of [-1, 1]) { box('#1d1822', s * .14, .4, 0, .2, .8, .22, B); box('#0c0a0a', s * .14, .04, .06, .22, .09, .34, B); }
+  const T0 = mul(B, mul(Tm(0, .8, 0), Rz(sway * .025)));
+  box('#6a201c', 0, .36, 0, .6, .74, .34, T0); box('#d8d2c4', 0, .2, .18, .44, .8, .03, T0); box('#aaa192', 0, .36, .2, .46, .04, .02, T0); box('#7a1212', 0, .1, .205, .14, .16, .02, T0);
+  for (const s of [-1, 1]) {
+    const arm = mul(T0, mul(Tm(s * .38, .66, 0), mul(Rz(s * .12), Rx(s > 0 ? -.7 + sway * .08 : sway * .08))));
+    box('#6a201c', 0, -.27, 0, .15, .56, .17, arm); box('#d9a57a', 0, -.6, 0, .13, .14, .14, arm);
+    if (s > 0) { const ch = mul(arm, mul(Tm(0, -.62, .06), Rx(1.9))); box('#b56a22', 0, .2, 0, .08, .66, .08, ch); for (let i = 0; i < 5; i++) box('#e8b060', 0, i * .12 - .08, .042, .025, .06, .01, ch); }
+  }
+  const head = mul(T0, mul(Tm(0, 1.02, 0), Rz(sway * .06)));
+  box('#d9a57a', 0, -.26, 0, .16, .12, .16, head); box('#1c1614', 0, .02, -.06, .34, .46, .24, head);
+  if (FACE) plane(FACE, 0, .02, .1, .52, .715, head, .25);
+}
+let lookX = 0;
+const anim = { L: 0, R: 0 };
+function officeScene() {
+  const on = side => S['light' + side] > 0 && Math.random() > .04, L = on('L'), R_ = on('R');
+  const dim = S.power > 0 ? 1 : .12, flick = 1 + Math.sin(clock * 23) * .02;
+  scene([0, 1.5, 1.7], lookX, -.02, .1 * dim, [0, 2.7, -.6], [1.5 * dim * flick, 1.25 * dim * flick, .95 * dim * flick], L ? [-2.7, 2.2, -3.4] : [2.7, 2.2, -3.4], L || R_ ? [2.6, 2.4, 1.6] : [0, 0, 0]);
+  box('#2c1f17', 0, -.05, 0, 8, .1, 6); for (let x = -3.5; x < 4; x += .7) box('#1c120c', x, .002, 0, .03, .01, 6);
+  box('#14100e', 0, 3.05, 0, 8, .1, 6); box('#f4e0b0', 0, 2.98, -.6, .5, .05, .25, null, dim);
+  for (const x of [-4, 4]) box('#33261f', x, 1.5, -.5, .2, 3, 5);
+  for (const [x, w] of [[0, 4.2], [-3.65, .7], [3.65, .7]]) box('#3c2d24', x, 1.5, -2.9, w, 3, .2);
+  for (const s of ['L', 'R']) {
+    const x = s === 'L' ? -2.7 : 2.7, lit = s === 'L' ? L : R_;
+    anim[s] += ((S['door' + s] ? 1 : 0) - anim[s]) * .3;
+    box('#3c2d24', x, 2.75, -2.9, 1.2, .5, .2);
+    for (const e of [-.66, .66]) box('#57402e', x + e, 1.25, -2.78, .12, 2.5, .08); box('#57402e', x, 2.55, -2.78, 1.44, .12, .08);
+    // corredor atrás da porta
+    box(lit ? '#8a7a55' : '#000000', x, 1.3, -4.4, 1.9, 2.8, .1, null, 0);
+    for (const e of [-.85, .85]) box(lit ? '#6a5a40' : '#000000', x + e, 1.3, -3.7, .1, 2.8, 1.4);
+    if (lit && S.pos === s) churreiro(x, -3.45, 0, 1.02);
+    if (anim[s] > .02) { const y = 3.7 - 2.45 * anim[s]; box('#565a60', x, y, -2.88, 1.22, 2.4, .08); for (let i = -1; i < 1.1; i += .25) box('#34373c', x, y + i, -2.83, 1.22, .05, .02); for (let i = 0; i < 6; i++) box(i % 2 ? '#111111' : '#d9a520', x - .5 + i * .2, y - 1.12, -2.82, .2, .16, .02); }
+  }
+  // pôsteres
+  plane(SIGN.missing, -.75, 1.95, -2.79, .9, 1.12); if (FACE) plane(FACE, -.75, 2.02, -2.785, .55, .76);
+  plane(SIGN.churros, .65, 1.95, -2.79, .8, 1);
+  // mesa e objetos
+  box('#5a3a26', 0, .82, -.75, 2.8, .1, .9); for (const x of [-1.3, 1.3]) box('#3a2517', x, .4, -.75, .12, .8, .7);
+  box('#26262a', -.75, 1.1, -.85, .6, .45, .4); box('#1d4a2a', -.75, 1.11, -.645, .5, .35, .01, null, 1); box(Math.floor(clock * 2) % 2 ? '#ff3030' : '#501010', -.55, 1.23, -.63, .05, .05, .01, null, 1);
+  box('#e8e2d2', .05, .885, -.6, .5, .025, .34); for (let i = 0; i < 3; i++) box('#c07a30', -.05 + i * .1, .93, -.6, .07, .07, .38);
+  const fan = Tm(.85, 1.22, -.8); box('#555a60', 0, -.27, 0, .3, .08, .3, fan); box('#555a60', 0, -.14, -.05, .07, .3, .07, fan);
+  const spin = mul(fan, Rz(S.power > 0 ? clock * 16 : 0)); for (let i = 0; i < 3; i++) box('#9aa0a8', 0, .14, 0, .12, .26, .03, mul(spin, Rz(i * 2.094)));
+  for (let i = 0; i < 16; i++) box('#777777', Math.cos(i * .3927) * .3, Math.sin(i * .3927) * .3, .06, .12, .02, .02, fan);
+}
+function roomScene(n) {
+  const pan = Math.sin(clock * .45) * .12, hall = n === 4 || n === 5;
+  scene(hall ? [0, 2.2, 3.2] : [0, 2.7, 3.6], pan * (hall ? .3 : 1), hall ? -.18 : -.33, .22, [hall ? 0 : -1.5, 2.8, hall ? 1 : .5], [1.5, 1.7, 1.6], [2, 2.5, hall ? -6 : -2], [.5, .6, .6]);
+  const w = hall ? 1.4 : 4, back = hall ? -8 : -3.5;
+  box('#3a4044', 0, -.05, -1, w * 2, .1, 14); for (let x = -w; x <= w; x += .7) box('#2a2e31', x, .002, -1, .025, .01, 14); for (let z = back; z < 4; z += .7) box('#2a2e31', 0, .003, z, w * 2, .01, .025);
+  box('#465056', 0, 1.6, back, w * 2, 3.2, .1); for (const x of [-w, w]) box('#3b4449', x, 1.6, -1, .1, 3.2, 14);
+  if (n === 1) {
+    box('#8a1e16', .9, .8, -1.2, 2.1, .9, 1); box('#e0d0a0', .9, 1.28, -1.2, 2.2, .06, 1.1); plane(SIGN.cart, .9, .85, -.69, 1.8, .45);
+    for (const x of [-.1, 1.9]) box('#888888', x, 1.8, -1.2, .06, 1.1, .06); for (let i = 0; i < 7; i++) box(i % 2 ? '#e8dcb0' : '#a02a20', -.15 + i * .35, 2.4, -1.2, .35, .18, 1.2);
+    for (const x of [.1, 1.7]) { box('#111111', x, .32, -.66, .6, .6, .08); box('#777777', x, .32, -.61, .16, .16, .04); }
+    for (let i = 0; i < 4; i++) box('#c07a30', .3 + i * .22, 1.36, -1, .08, .08, .5);
+  }
+  if (n === 2) for (const [x, z] of [[-2.2, -.8], [1.9, -1.4], [.2, -2.7]]) { box('#6a4a30', x, .75, z, 1.2, .08, .8); box('#402c1c', x, .37, z, .12, .74, .12); for (const s of [-.85, .85]) { box('#54402c', x + s, .45, z, .4, .08, .4); box('#54402c', x + s * 1.22, .75, z, .08, .6, .4); box('#2e2016', x + s, .22, z, .08, .44, .08); } }
+  if (n === 3) { box('#70777c', -2, .5, -2.6, 3, 1, 1); for (const x of [-2.9, -1.8]) { box('#222628', x, 1.03, -2.6, .7, .06, .7); box('#8a5a20', x, 1.1, -2.6, .55, .08, .55); } box('#9aa0a5', 2.4, 1.1, -2.9, 1, 2.2, .8); box('#333333', 2.05, 1.3, -2.49, .05, .7, .03); for (let i = 0; i < 5; i++) box('#888888', -.3 + i * .3, 2 - (i % 2) * .1, -3.4, .08, .5, .05); }
+  if (hall) { plane(n === 4 ? SIGN.oeste : SIGN.leste, 0, 2.5, -7.9, 1.8, .34, null, .7); box('#050607', 0, 1.1, -7.92, 1.2, 2.2, .02, null, 1); for (let z = -6; z < 2; z += 2.5) { box('#57402e', -w + .08, 1.1, z, .08, 2.2, .9); box('#57402e', w - .08, 1.1, z - 1.2, .08, 2.2, .9); box('#cfe0d8', 0, 3, z, .5, .05, .2, null, .8); } }
+  if (n === 6) for (const [x, y, z, s] of [[-2.8, .4, -2.6, .8], [-1.9, .35, -2.9, .7], [-2.6, 1.15, -2.7, .65], [2.6, .45, -2.4, .9], [2.9, 1.25, -2.5, .7], [1.6, .3, -2.9, .6], [-3.2, .3, -.8, .6]]) { box('#7a5a36', x, y, z, s, s, s); box('#4a3820', x, y, z + s / 2 + .005, s * .18, s, .01); }
+  if (S.pos === n) {
+    const near = S.pose > .5;
+    const [x, z] = hall ? [n === 4 ? -.3 : .3, near ? .6 : -3.5] : { 1: near ? [-.5, .8] : [-1.4, -1.8], 2: near ? [-.9, .7] : [1, -2.2], 3: near ? [.9, .2] : [.6, -2], 6: near ? [.3, .5] : [0, -2.4] }[n];
+    churreiro(x, z, Math.atan2(-x, 3.6 - z));
+  }
+}
+const blit = () => g.drawImage(g3, 0, 0);
 
 function doorway(side) {
-  const x = side === 'L' ? 150 : 930, closed = S['door' + side], lit = S['light' + side] > 0 && Math.random() > .04;
-  R('#3a2c22', x - 14, 116, 228, 500); R(lit ? '#8a7a52' : '#050404', x, 130, 200, 486);
-  if (lit) { R('#6a5a3a', x, 520, 200, 96); if (S.pos === side && !closed) churreiro(x + (side === 'L' ? 95 : 105), 615, 420); }
-  if (closed) {
-    R('#4a4d52', x, 130, 200, 486); for (let y = 150; y < 600; y += 44) R('#2e3034', x, y, 200, 8);
-    for (let i = 0; i < 200; i += 40) R(i % 80 ? '#111' : '#d9a520', x + i, 588, 40, 28);
-  }
   const bx = side === 'L' ? 16 : 1156;
-  btn(bx, 250, 108, 92, 'PORTA', () => door(side), closed);
+  btn(bx, 250, 108, 92, 'PORTA', () => door(side), S['door' + side]);
   btn(bx, 366, 108, 92, 'LUZ', () => light(side), S['light' + side] > 0, '#8a7420');
 }
 function office() {
-  R('#1c1512', 0, 0, W, H); for (let x = 0; x < W; x += 64) R('#221a16', x, 0, 30, 560);
-  R('#2a1d14', 0, 616, W, 104); for (let x = 0; x < W; x += 90) R('#1a120c', x, 616, 4, 104);
-  R('#d8d0c0', 450, 150, 170, 220); R('#111', 458, 158, 154, 160); if (face.complete && face.naturalWidth) g.drawImage(face, 480, 160, 110, 152); T('DESAPARECIDO', 535, 345, 20, '#8a1010');
-  R('#d8c090', 670, 180, 150, 180); T('CHURROS', 745, 220, 28, '#7a1a10'); T('R$ 2,00', 745, 262, 24, '#222'); T('RECHEADO', 745, 310, 22, '#222');
-  doorway('L'); doorway('R');
-  R('#4a3020', 340, 520, 600, 34); R('#321f14', 370, 554, 34, 130); R('#321f14', 876, 554, 34, 130);
-  R('#222', 420, 450, 130, 72); R('#16331f', 430, 458, 110, 52); T('REC ●', 485, 484, 18, Math.floor(clock * 2) % 2 ? '#e33' : '#633');
-  g.save(); g.translate(800, 462); g.strokeStyle = '#666'; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 48, 0, 7); g.stroke(); g.rotate(S.power > 0 ? clock * 14 : 0); for (let i = 0; i < 3; i++) { g.rotate(2.094); R('#888', 0, -8, 42, 16); } g.restore(); R('#555', 794, 506, 12, 16);
-  R('#8a4a1a', 620, 500, 90, 14); R('#c07a30', 628, 490, 74, 10);
+  officeScene(); blit(); doorway('L'); doorway('R');
   if (S.power > 0) btn(440, 636, 400, 66, '▲ CÂMERAS', toggleCam, false);
 }
-function room(n) {
-  R('#14181a', 0, 0, W, H); R('#23282a', 0, 470, W, 250);
-  for (let x = 0; x < W; x += 160) R('#191e20', x, 0, 6, 470);
-  if (n === 1) { R('#7a1a14', 420, 340, 360, 170); R('#d8c9a0', 400, 210, 400, 40); for (let x = 400; x < 800; x += 80) R('#9a2a20', x, 210, 40, 40); R('#777', 415, 250, 8, 90); R('#777', 777, 250, 8, 90); T('CHURROS', 600, 410, 56, '#f4e0a0'); for (const x of [470, 730]) { g.fillStyle = '#111'; g.beginPath(); g.arc(x, 520, 38, 0, 7); g.fill(); } }
-  if (n === 2) for (const x of [230, 560, 900]) { R('#4a3424', x, 450, 190, 22); R('#2e2016', x + 85, 472, 20, 110); R('#3a2a1c', x - 40, 500, 40, 80); }
-  if (n === 3) { R('#555a5e', 120, 400, 460, 190); R('#2a2e30', 160, 380, 130, 24); R('#2a2e30', 340, 380, 130, 24); R('#b07828', 175, 372, 100, 12); for (let x = 700; x < 1100; x += 70) R('#777', x, 130, 10, rnd(90, 92)); }
-  if (n === 4 || n === 5) { g.fillStyle = '#0a0c0d'; g.fillRect(490, 180, 300, 300); g.strokeStyle = '#4a5256'; g.lineWidth = 5; g.beginPath(); for (const [a, b, c, d] of [[0, 0, 490, 180], [1280, 0, 790, 180], [0, 720, 490, 480], [1280, 720, 790, 480]]) { g.moveTo(a, b); g.lineTo(c, d); } g.strokeRect(490, 180, 300, 300); g.stroke(); T(n === 4 ? '← OESTE' : 'LESTE →', 640, 130, 34, '#8a8f70'); }
-  if (n === 6) for (const [x, y] of [[130, 430], [260, 430], [190, 320], [950, 430], [1070, 400], [1000, 300]]) { R('#6a5030', x, y, 120, 110); R('#4a3820', x + 50, y, 20, 110); }
-}
+function noise(n, a) { g.globalAlpha = a; for (let i = 0; i < n; i++) { const v = (Math.random() * 255) | 0; R(`rgb(${v},${v},${v})`, Math.random() * W, Math.random() * H, rnd(2, 8), 2); } g.globalAlpha = 1; }
+
 function camera() {
-  const n = S.sel; room(n);
-  if (S.pos === n) {
-    const near = S.pose > .5;
-    if (n === 4 || n === 5) churreiro(640 + (n === 4 ? -40 : 40), near ? 690 : 480, near ? 520 : 250, near ? 0 : .35);
-    else churreiro({ 1: 880, 2: near ? 440 : 780, 3: 700, 6: 620 }[n], near ? 660 : 560, near ? 430 : 300, near ? 0 : .25);
-  }
+  const n = S.sel; roomScene(n); blit();
   g.fillStyle = 'rgba(40,90,60,.18)'; g.fillRect(0, 0, W, H);
   for (let y = 0; y < H; y += 5) R('rgba(0,0,0,.28)', 0, y, W, 2);
   noise(S.glitch > 0 ? 1400 : 160, S.glitch > 0 ? .9 : .25);
@@ -214,7 +298,7 @@ function hud() {
   }
 }
 function title() {
-  R('#0b0707', 0, 0, W, H); churreiro(1010, 700, 560, .15);
+  scene([-1.05, 1.45, 3.1], Math.sin(clock * .4) * .03, 0, .12, [1.6, 2.6, 2], [1.7, 1.1, .9], [-1, .5, 1], [.5, .05, .05]); churreiro(.55, 0, -.3 + Math.sin(clock * .5) * .15); blit();
   T('FIVE NIGHTS', 100, 150, 90, '#fff', 'left'); T('DO CHURREIRO', 100, 250, 90, '#e33', 'left');
   T('Sobreviva das 12 às 6. Não responda quando ele chamar.', 100, 330, 24, '#bbb', 'left');
   btn(100, 390, 420, 80, saved > 1 ? `CONTINUAR - NOITE ${saved}` : 'COMEÇAR', () => start(saved), false);
@@ -227,13 +311,13 @@ function draw() {
   if (S.mode === 'title') return title();
   if (S.mode === 'play') {
     if (S.cam) camera(); else office();
-    if (S.power <= 0) { g.fillStyle = 'rgba(0,0,0,.9)'; g.fillRect(0, 0, W, H); if (Math.random() < .5 + Math.sin(clock * 3) * .4) churreiro(250, 615, 420, .55); T('SEM ENERGIA', 640, 360, 40, '#555'); }
+    if (S.power <= 0) { g.fillStyle = 'rgba(0,0,0,.9)'; g.fillRect(0, 0, W, H); if (Math.random() < .5 + Math.sin(clock * 3) * .4) { scene([0, 1.6, 3], 0, 0, .04, [-1, 2, 1], [.5, .3, .2]); churreiro(-1.9, 0, .4); g.globalAlpha = .6; blit(); g.globalAlpha = 1; } T('SEM ENERGIA', 640, 360, 40, '#555'); }
     else if (S.night >= 4 && Math.random() < .004) noise(900, .5);
     hud(); return;
   }
   if (S.mode === 'jump') {
-    R('#100', 0, 0, W, H); const k = Math.min(1, S.jt / .25), h = 500 + 700 * k;
-    if (face.complete && face.naturalWidth) g.drawImage(face, 640 - h * .364 + rnd(-30, 30), 370 - h / 2 + rnd(-30, 30), h * .727, h);
+    const k = Math.min(1, S.jt / .3), j = () => rnd(-.04, .04);
+    scene([j(), 1.86 + j(), 2.4 - 1.7 * k], j(), j(), .35, [0, 2.4, 1.5], [1.8, .8, .7]); churreiro(0, 0, j() * 3); blit();
     noise(300, .4);
     if (S.jt > 1.8) { S.mode = 'over'; stopAll(); }
     return;
@@ -255,7 +339,11 @@ function frame(ts) {
 }
 function fit() { const k = Math.min(innerWidth / W, innerHeight / H); cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px'; }
 addEventListener('resize', fit); fit();
+let dragX = null;
+addEventListener('pointerup', () => dragX = null); addEventListener('pointercancel', () => dragX = null);
+cv.addEventListener('pointermove', e => { if (dragX == null) return; lookX = Math.max(-.4, Math.min(.4, lookX + (e.clientX - dragX) * .0025)); dragX = e.clientX; });
 cv.addEventListener('pointerdown', e => {
+  dragX = e.clientX;
   unlock(); const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
   for (let i = hits.length - 1; i >= 0; i--) { const b = hits[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { b.fn(); break; } }
 });
